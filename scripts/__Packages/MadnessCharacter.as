@@ -427,10 +427,7 @@ class MadnessCharacter extends MovieClip
             {
                var dotClip = this.myTacBar["dot" + String(_loc2_)];
                var dotFrame = (this.myTactics > this.myTacticsMax - this.myTacticsMax / 4 * _loc2_) ? 2 : 1;
-               if(dotClip._currentframe != dotFrame)
-               {
-                  dotClip.gotoAndStop(dotFrame);
-               }
+               if(dotClip._currentframe != dotFrame) dotClip.gotoAndStop(dotFrame);
                _loc2_ = _loc2_ + 1;
             }
          }
@@ -481,6 +478,7 @@ class MadnessCharacter extends MovieClip
       if(this.myStatus != "cover")
       {
          _loc2_ = 0;
+         // 28/11/2026 dyzqy: TODO: Improve the performance in this
          while(_loc2_ < MadnessObstacle.allObstacles.length)
          {
             if(!MadnessObstacle.allObstacles[_loc2_].myDataRef.noClip && !this.targetLock)
@@ -2705,8 +2703,9 @@ class MadnessCharacter extends MovieClip
                this.gotoAndStop(this.myStatus);
             }
          }
-         if(this.myDataRef.amAbom)
+         else if(this.myDataRef.amAbom)
          {
+            // 28711/2026 dyzqy: else if instead of just if
             if(this.myAttackTarget.myHealth <= 0)
             {
                this.myAttackTarget.noDamage = true;
@@ -3656,16 +3655,19 @@ class MadnessCharacter extends MovieClip
       var _loc2_ = 0;
       while(_loc2_ < inChar.myDataRef.bodyWounds.length)
       {
+         // 28/11/2026 dyzqy: Caching the same call, and limiting useless gotoAndStop calls
          if(inChar.mySprite.myBody.myPart["wound" + String(_loc2_)] == undefined)
          {
-            inChar.mySprite.myBody.myPart.attachMovie("madness_wound","wound" + String(_loc2_),inChar.mySprite.myBody.myPart.getNextHighestDepth());
-            inChar.mySprite.myBody.myPart["wound" + String(_loc2_)]._x = inChar.myDataRef.bodyWounds[_loc2_].myX;
-            inChar.mySprite.myBody.myPart["wound" + String(_loc2_)]._y = inChar.myDataRef.bodyWounds[_loc2_].myY;
-            inChar.mySprite.myBody.myPart["wound" + String(_loc2_)]._rotation = inChar.myDataRef.bodyWounds[_loc2_].myRotation;
-            inChar.mySprite.myBody.myPart["wound" + String(_loc2_)].gotoAndStop(inChar.myDataRef.bodyWounds[_loc2_].myType);
-            inChar.mySprite.myBody.myPart["wound" + String(_loc2_)].myWound.gotoAndStop(inChar.myDataRef.bodyWounds[_loc2_].myVariant);
-            inChar.mySprite.myBody.myPart["wound" + String(_loc2_)]._xscale *= inChar.myDataRef.bodyWounds[_loc2_].myScale;
-            inChar.mySprite.myBody.myPart["wound" + String(_loc2_)]._yscale *= inChar.myDataRef.bodyWounds[_loc2_].myScale;
+            var _loc3_ = inChar.mySprite.myBody.myPart.attachMovie("madness_wound","wound" + String(_loc2_),inChar.mySprite.myBody.myPart.getNextHighestDepth());
+            var _loc4_ = inChar.myDataRef.bodyWounds[_loc2_];
+            _loc3_._x = _loc4_.myX;
+            _loc3_._y = _loc4_.myY;
+            _loc3_._rotation = _loc4_.myRotation;
+            // 28/11/2026 dyzqy: TODO: Figure out how to map the labels to Numbers to limit gotoAndStop calls
+            _loc3_.gotoAndStop(_loc4_.myType);
+            if(_loc3_.myWound._currentframe != _loc4_.myVariant) _loc3_.myWound.gotoAndStop(_loc4_.myVariant);
+            _loc3_._xscale *= _loc4_.myScale;
+            _loc3_._yscale *= _loc4_.myScale;
          }
          _loc2_ = _loc2_ + 1;
       }
@@ -3676,14 +3678,16 @@ class MadnessCharacter extends MovieClip
          {
             if(inChar.mySprite.myHead.myPart["wound" + String(_loc2_)] == undefined)
             {
-               inChar.mySprite.myHead.myPart.attachMovie("madness_wound","wound" + String(_loc2_),inChar.mySprite.myHead.myPart.getNextHighestDepth());
-               inChar.mySprite.myHead.myPart["wound" + String(_loc2_)]._x = inChar.myDataRef.headWounds[_loc2_].myX;
-               inChar.mySprite.myHead.myPart["wound" + String(_loc2_)]._y = inChar.myDataRef.headWounds[_loc2_].myY;
-               inChar.mySprite.myHead.myPart["wound" + String(_loc2_)]._rotation = inChar.myDataRef.headWounds[_loc2_].myRotation;
-               inChar.mySprite.myHead.myPart["wound" + String(_loc2_)].gotoAndStop(inChar.myDataRef.headWounds[_loc2_].myType);
-               inChar.mySprite.myHead.myPart["wound" + String(_loc2_)].myWound.gotoAndStop(inChar.myDataRef.headWounds[_loc2_].myVariant);
-               inChar.mySprite.myHead.myPart["wound" + String(_loc2_)]._xscale *= inChar.myDataRef.headWounds[_loc2_].myScale;
-               inChar.mySprite.myHead.myPart["wound" + String(_loc2_)]._yscale *= inChar.myDataRef.headWounds[_loc2_].myScale;
+               var _loc3_ = inChar.mySprite.myHead.myPart.attachMovie("madness_wound","wound" + String(_loc2_),inChar.mySprite.myHead.myPart.getNextHighestDepth());
+               var _loc4_ = inChar.myDataRef.headWounds[_loc2_];
+               _loc3_._x = _loc4_.myX;
+               _loc3_._y = _loc4_.myY;
+               _loc3_._rotation = _loc4_.myRotation;
+               // 28/11/2026 dyzqy: TODO: Figure out how to map the labels to Numbers to limit gotoAndStop calls
+               _loc3_.gotoAndStop(_loc4_.myType);
+               if(_loc3_.myWound._currentframe != _loc4_.myVariant) _loc3_.myWound.gotoAndStop(_loc4_.myVariant);
+               _loc3_._xscale *= _loc4_.myScale;
+               _loc3_._yscale *= _loc4_.myScale;
             }
             _loc2_ = _loc2_ + 1;
          }
@@ -3704,7 +3708,9 @@ class MadnessCharacter extends MovieClip
       this.targetsTac = new Array();
       this.myBlasts = new Array();
       var _loc2_ = inWeapon;
-      MadnessCharacter.adjustSprite(this);
+      // 28/11/2026 dyzqy: Commented out useless(?) line
+      //            (TODO) See if this breaks anything
+      // MadnessCharacter.adjustSprite(this);
       var _loc26_ = _loc2_.myShots;
 
       // 21/11/2026 dyzqy: Compacted this if statement since everything counts(it hurts seeing stuff like this existing in the code)
@@ -4773,20 +4779,21 @@ class MadnessCharacter extends MovieClip
          bodyCache.myBackup._visible = true;
       }
 
-      // 27/11/2026 dyzqy: Guarding unnecessary creation of objects if it isn't needed.
-      if(handNoneBackCache.myHandSprite == undefined)
-      {
-         MadnessCharacter.makeSpritePart(inChar,inChar.mySprite.handNone_back,"character_hand");
-         MadnessCharacter.makeSpritePart(inChar,inChar.mySprite.handNone_front,"character_hand");
-         MadnessCharacter.makeSpritePart(inChar,inChar.mySprite.handShoot_back,"character_hand");
-         MadnessCharacter.makeSpritePart(inChar,inChar.mySprite.handShoot_front,"character_hand");
-      }
-
       // 21/11/2026 dyzqy: Caching sprites...
+      // 28/11/2026 dyzqy: Forgot to set them BEFORE checking... oopsie daisy :))
       var handNoneFrontCache = inChar.mySprite.handNone_front;
       var handShootFrontCache = inChar.mySprite.handShoot_front;
       var handNoneBackCache = inChar.mySprite.handNone_back;
       var handShootBackCache = inChar.mySprite.handShoot_back;
+
+      // 27/11/2026 dyzqy: Guarding unnecessary creation of objects if it isn't needed.
+      if(handNoneBackCache.myHandSprite == undefined)
+      {
+         MadnessCharacter.makeSpritePart(inChar,handNoneBackCache,"character_hand");
+         MadnessCharacter.makeSpritePart(inChar,handNoneFrontCache,"character_hand");
+         MadnessCharacter.makeSpritePart(inChar,handShootBackCache,"character_hand");
+         MadnessCharacter.makeSpritePart(inChar,handShootFrontCache,"character_hand");
+      }
 
       handNoneBackCache.myHand._visible = false;
       handShootBackCache.myHand._visible = false;
@@ -5346,7 +5353,7 @@ class MadnessCharacter extends MovieClip
             inChar.mySprite.hisHand.myHand.gotoAndStop(inChar.interactTarget.myDataRef.handType);
             inChar.mySprite.hisHand2.myHand.gotoAndStop(inChar.interactTarget.myDataRef.handType);
             inChar.handTypeFrame = inChar.mySprite.hisHand2.myHand._currentframe;
-            trace("TEST VALUE " + inChar.mySprite.hisHand.myHand._currentframe + " " + inChar.mySprite.hisHand2.myHand._currentframe);
+            // trace("TEST VALUE " + inChar.mySprite.hisHand.myHand._currentframe + " " + inChar.mySprite.hisHand2.myHand._currentframe);
          }
          else if(inChar.mySprite.hisHand.myHand._currentframe != inChar.handTypeFrame)
          {

@@ -38,10 +38,9 @@ AI, even if used as a tool, cannot handle such magnitude of a project either, an
   - causes lag the more units are present in the room.
   - `ItemGenerator.setItemSprite()`, **100%** of its performance improvements are done
     - getting near enemy units causes lag spikes
-- `checkAttackHit()`, FPS drops when a unit attacks using any type of weapon. About 10% of its performance improvements are done.
+  - Switching weapons causes massive fps drop.
   - Whenever an enemy unit uses a melee attack, a lag spike is followed.
-- ???, FPS drops when a unit decides to switch weapons. 0% performance improvements have been done.
-  - NOT caused by `adjustSprite()`.
+<!-- `checkAttackHit()`, FPS drops when a unit attacks using any type of weapon. About 10% of its performance improvements are done.-->
 - ???, FPS drops when entering a new or old room. 0% performance improvements have been done.
 - ???, getting targeted(with the line of death or whatever it is called) causes huge lag spike in only some cases.
 - ???, the first few frames of specific enemy types dying causes slight fps drop
