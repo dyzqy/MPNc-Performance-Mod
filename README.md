@@ -34,13 +34,14 @@ As time goes on, I will be able to identify more and more bottlenecks, but that 
 AI, even if used as a tool, cannot handle such magnitude of a project either, and fails at the simplest instructions given. Either at finding, or implementing. Which means this mountain of work needs to be manually, with only the slightest help from Artificial Intelligence(not so intelligent however).
 
 ## Current Progress(estimates)
-- `adjustSprite()`, approximately **40%** of its performance improvements are done
+- `adjustSprite()`, approximately **50%** of its performance improvements are done
   - causes lag the more units are present in the room.
   - `ItemGenerator.setItemSprite()`, **100%** of its performance improvements are done
     - getting near enemy units causes lag spikes
   - Switching weapons causes massive fps drop.
   - Whenever an enemy unit uses a melee attack, a lag spike is followed.
 <!-- `checkAttackHit()`, FPS drops when a unit attacks using any type of weapon. About 10% of its performance improvements are done.-->
+- ???, Tutorial messages cause huge FPS drops.
 - ???, FPS drops when entering a new or old room. 0% performance improvements have been done.
 - ???, getting targeted(with the line of death or whatever it is called) causes huge lag spike in only some cases.
 - ???, the first few frames of specific enemy types dying causes slight fps drop

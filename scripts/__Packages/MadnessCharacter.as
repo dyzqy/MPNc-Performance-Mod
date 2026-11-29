@@ -3651,7 +3651,7 @@ class MadnessCharacter extends MovieClip
    }
    static function checkWounds(inChar)
    {
-      // TODO: Improve the performance of this.
+      // 29/11/2026 dyzqy: TODO: Investigate why some wounds flash alot?
       var _loc2_ = 0;
       while(_loc2_ < inChar.myDataRef.bodyWounds.length)
       {
@@ -4607,6 +4607,11 @@ class MadnessCharacter extends MovieClip
    var handTypeFrame:Number;
    var lastHeadType:String;
    var lastBodyType:String;
+   var handSpriteFrame:Number;
+   var handOpenFrame:Number;
+   var hatTypeFrame:Number;
+   var shirtTypeFrame:Number;
+   var mouthTypeFrame:Number;
    static function adjustSprite(inChar)
    {
       // 27/11/2026 dyzqy: TODO: Guarding unnecessary creation of objects if it isn't needed.
@@ -4819,8 +4824,9 @@ class MadnessCharacter extends MovieClip
             if(handNoneFrontCache.myGun._currentframe != inChar.actionTimer)
             {
                handNoneFrontCache.myGun.myMelee.gotoAndStop(_loc2_.myType);
-               handNoneFrontCache.myGun.myHand.gotoAndStop("hand_back");
-               handNoneFrontCache.myGun.myHand2.gotoAndStop("hand_back");
+               // 28/11/2026 dyzqy: We already set the skins at the end, no need to replace them.
+               // handNoneFrontCache.myGun.myHand.gotoAndStop("hand_back");
+               // handNoneFrontCache.myGun.myHand2.gotoAndStop("hand_back");
                handNoneFrontCache.myGun.gotoAndStop(inChar.actionTimer);
             }
          }
@@ -4892,46 +4898,29 @@ class MadnessCharacter extends MovieClip
             MadnessCharacter.makeSpritePart(inChar,handShootBackCache,"remove");
          }
       }
-      if(inChar.myDataRef.amZombie || inChar.myDataRef.amAbom)
-      {
-         handNoneBackCache.myHandSprite.gotoAndStop("hand_back_open");
-         handShootBackCache.myHandSprite.gotoAndStop("hand_back_open");
-         handNoneFrontCache.myHandSprite.gotoAndStop("hand_front_open");
-         handShootFrontCache.myHandSprite.gotoAndStop("hand_front_open");
-      }
-      else
-      {
-         // 24/11/2026 dyzqy: TODO
-         handNoneBackCache.myHandSprite.gotoAndStop("hand_back");
-         handShootBackCache.myHandSprite.gotoAndStop("hand_back");
-         handNoneFrontCache.myHandSprite.gotoAndStop("hand_front");
-         handShootFrontCache.myHandSprite.gotoAndStop("hand_front");
-      }
+      // 29/11/2026 dyzqy: Setting this at the end of the function rather than here!
+      // if(inChar.myDataRef.amZombie || inChar.myDataRef.amAbom)
+      // {
+      //    handNoneBackCache.myHandSprite.gotoAndStop("hand_back_open");
+      //    handShootBackCache.myHandSprite.gotoAndStop("hand_back_open");
+      //    handNoneFrontCache.myHandSprite.gotoAndStop("hand_front_open");
+      //    handShootFrontCache.myHandSprite.gotoAndStop("hand_front_open");
+      // }
+      // else
+      // {
+      //    // 24/11/2026 dyzqy: TODO
+      //    handNoneBackCache.myHandSprite.gotoAndStop("hand_back");
+      //    handShootBackCache.myHandSprite.gotoAndStop("hand_back");
+      //    handNoneFrontCache.myHandSprite.gotoAndStop("hand_front");
+      //    handShootFrontCache.myHandSprite.gotoAndStop("hand_front");
+      // }
       // 22/11/2026 dyzqy: gotoAndStop is a very expensive call! It is the reason for almost ALL lag in *most* flash games!
       //                  Limit it, contain it, etc.
       //           (TODO) Fix flashing of one of the hands being bugged for the player when going through doors(?) and holding rifles(?)
       // 24/11/2026 dyzqy: Removed the if statement, will come back to improve this later! 
-      // 24/11/2026 dyzqy: TODO: Implement the gotoAndStop limiter!
-      handNoneBackCache.myHandSprite.myHand.gotoAndStop(inChar.myDataRef.handType);
-      handNoneFrontCache.myHandSprite.myHand.gotoAndStop(inChar.myDataRef.handType);
-      handShootBackCache.myHandSprite.myHand.gotoAndStop(inChar.myDataRef.handType);
-      handShootFrontCache.myHandSprite.myHand.gotoAndStop(inChar.myDataRef.handType);
-      handNoneBackCache.myGun.myHand.gotoAndStop(inChar.myDataRef.handType);
-      handNoneBackCache.myGun.myHand2.gotoAndStop(inChar.myDataRef.handType);
-      handNoneFrontCache.myGun.myHand.gotoAndStop(inChar.myDataRef.handType);
-      handNoneFrontCache.myGun.myHand2.gotoAndStop(inChar.myDataRef.handType);
-      handShootBackCache.myGun.myHand.gotoAndStop(inChar.myDataRef.handType);
-      handShootBackCache.myGun.myHand2.gotoAndStop(inChar.myDataRef.handType);
-      handShootFrontCache.myGun.myHand.gotoAndStop(inChar.myDataRef.handType);
-      handShootFrontCache.myGun.myHand2.gotoAndStop(inChar.myDataRef.handType);
-      inChar.mySprite.myHand.myHand.gotoAndStop(inChar.myDataRef.handType);
-      inChar.mySprite.myHand2.myHand.gotoAndStop(inChar.myDataRef.handType);
-      inChar.mySprite.myHand.gotoAndStop(inChar.myDataRef.handType);
-      inChar.mySprite.myHand2.gotoAndStop(inChar.myDataRef.handType);
-      // if(!inChar.setSkinsAlready)
-      // {
-      //    inChar.setSkinsAlready = true;
-      // }
+      // 28/11/2026 dyzqy: Limited gotoAndStop() calls to only when they are needed
+      //            (TODO) Check if the hand is visible before changing it
+      
       if(inChar.blocking)
       {
          handNoneFrontCache._visible = true;
@@ -5348,18 +5337,19 @@ class MadnessCharacter extends MovieClip
                inChar.mySprite.hisBody.gotoAndStop(finalFrame);
             }
          }
-         if(inChar.handTypeFrame == undefined)
-         {
-            inChar.mySprite.hisHand.myHand.gotoAndStop(inChar.interactTarget.myDataRef.handType);
-            inChar.mySprite.hisHand2.myHand.gotoAndStop(inChar.interactTarget.myDataRef.handType);
-            inChar.handTypeFrame = inChar.mySprite.hisHand2.myHand._currentframe;
-            // trace("TEST VALUE " + inChar.mySprite.hisHand.myHand._currentframe + " " + inChar.mySprite.hisHand2.myHand._currentframe);
-         }
-         else if(inChar.mySprite.hisHand.myHand._currentframe != inChar.handTypeFrame)
-         {
-            inChar.mySprite.hisHand.myHand.gotoAndStop(inChar.handTypeFrame);
-            inChar.mySprite.hisHand2.myHand.gotoAndStop(inChar.handTypeFrame);
-         }
+         // 28/11/2026 dyzqy: We already set the skins at the end, no need to replace them every single time.
+         // if(inChar.handTypeFrame == undefined)
+         // {
+         //    inChar.mySprite.hisHand.myHand.gotoAndStop(inChar.interactTarget.myDataRef.handType);
+         //    inChar.mySprite.hisHand2.myHand.gotoAndStop(inChar.interactTarget.myDataRef.handType);
+         //    inChar.handTypeFrame = inChar.mySprite.hisHand2.myHand._currentframe;
+         //    // trace("TEST VALUE " + inChar.mySprite.hisHand.myHand._currentframe + " " + inChar.mySprite.hisHand2.myHand._currentframe);
+         // }
+         // else if(inChar.mySprite.hisHand.myHand._currentframe != inChar.handTypeFrame)
+         // {
+         //    inChar.mySprite.hisHand.myHand.gotoAndStop(inChar.handTypeFrame);
+         //    inChar.mySprite.hisHand2.myHand.gotoAndStop(inChar.handTypeFrame);
+         // }
          // if(inChar.mySprite.flipPartner && inChar.isFacingRight)
          // {
          //    inChar.mySprite.hisHead.nextFrame();
@@ -5375,10 +5365,11 @@ class MadnessCharacter extends MovieClip
       {
          headCache.myHat._visible = true;
          headCache.myHat2._visible = true;
-         headCache.myHat.gotoAndStop(inChar.myDataRef.myHat[inChar.myHat].myType);
-         headCache.myHat2.gotoAndStop(inChar.myDataRef.myHat[inChar.myHat].myType);
-         headCache.myHat.inHat.gotoAndStop(Math.ceil(inChar.myDataRef.myHat[inChar.myHat].myIntegrity));
-         headCache.myHat2.inHat.gotoAndStop(Math.ceil(inChar.myDataRef.myHat[inChar.myHat].myIntegrity));
+         // 29/11/2026 dyzqy: Implemented this at the end of the function
+         // headCache.myHat.gotoAndStop(inChar.myDataRef.myHat[inChar.myHat].myType);
+         // headCache.myHat2.gotoAndStop(inChar.myDataRef.myHat[inChar.myHat].myType);
+         // headCache.myHat.inHat.gotoAndStop(Math.ceil(inChar.myDataRef.myHat[inChar.myHat].myIntegrity));
+         // headCache.myHat2.inHat.gotoAndStop(Math.ceil(inChar.myDataRef.myHat[inChar.myHat].myIntegrity));
       }
       if(inChar.headDamage > 3 || inChar.myDataRef.myMask[inChar.myMask] == undefined)
       {
@@ -5411,7 +5402,8 @@ class MadnessCharacter extends MovieClip
       else
       {
          headCache.myMouth._visible = true;
-         headCache.myMouth.gotoAndStop(inChar.myDataRef.myMouth[inChar.myMouth].myType);
+         // 29/11/2026 dyzqy: Implemented this at the end of the function
+         // headCache.myMouth.gotoAndStop(inChar.myDataRef.myMouth[inChar.myMouth].myType);
       }
       if(inChar.myDataRef.myShirt[inChar.myShirt] == undefined)
       {
@@ -5420,8 +5412,157 @@ class MadnessCharacter extends MovieClip
       else
       {
          bodyCache.myShirt._visible = true;
+         // 29/11/2026 dyzqy: Implemented this at the end of the function
+         // bodyCache.myShirt.gotoAndStop(inChar.myDataRef.myShirt[inChar.myShirt].myType);
+         // bodyCache.myShirt.inShirt.gotoAndStop(Math.ceil(inChar.myDataRef.myShirt[inChar.myShirt].myIntegrity));
+      }
+
+      // 28/11/2026 dyzqy: Setting all hand skins at the end, and only setting those needed!
+      // 29/11/2026 dyzqy: Fixed the hands not having correct skins by adding inChar at the start of the var. I hate as2.
+      if(inChar.handSpriteFrame == undefined)
+      {
+         if(inChar.myDataRef.amZombie || inChar.myDataRef.amAbom)
+         {
+            handNoneBackCache.myHandSprite.gotoAndStop("hand_back_open");
+            handShootBackCache.myHandSprite.gotoAndStop("hand_back_open");
+            handNoneFrontCache.myHandSprite.gotoAndStop("hand_front_open");
+            handShootFrontCache.myHandSprite.gotoAndStop("hand_front_open");
+         }
+         else
+         {
+            handNoneBackCache.myHandSprite.gotoAndStop("hand_back");
+            handShootBackCache.myHandSprite.gotoAndStop("hand_back");
+            handNoneFrontCache.myHandSprite.gotoAndStop("hand_front");
+            handShootFrontCache.myHandSprite.gotoAndStop("hand_front");
+         }
+         handNoneBackCache.myHandSprite.myHand.gotoAndStop(inChar.myDataRef.handType);
+         handNoneFrontCache.myHandSprite.myHand.gotoAndStop(inChar.myDataRef.handType);
+         handShootBackCache.myHandSprite.myHand.gotoAndStop(inChar.myDataRef.handType);
+         handShootFrontCache.myHandSprite.myHand.gotoAndStop(inChar.myDataRef.handType);
+         handNoneBackCache.myGun.myHand.gotoAndStop(inChar.myDataRef.handType);
+         handNoneBackCache.myGun.myHand2.gotoAndStop(inChar.myDataRef.handType);
+         handNoneFrontCache.myGun.myHand.gotoAndStop(inChar.myDataRef.handType);
+         handNoneFrontCache.myGun.myHand2.gotoAndStop(inChar.myDataRef.handType);
+         handShootBackCache.myGun.myHand.gotoAndStop(inChar.myDataRef.handType);
+         handShootBackCache.myGun.myHand2.gotoAndStop(inChar.myDataRef.handType);
+         handShootFrontCache.myGun.myHand.gotoAndStop(inChar.myDataRef.handType);
+         handShootFrontCache.myGun.myHand2.gotoAndStop(inChar.myDataRef.handType);
+         inChar.mySprite.myHand.myHand.gotoAndStop(inChar.myDataRef.handType);
+         inChar.mySprite.myHand2.myHand.gotoAndStop(inChar.myDataRef.handType);
+         inChar.mySprite.myHand.gotoAndStop(inChar.myDataRef.handType);
+         inChar.mySprite.myHand2.gotoAndStop(inChar.myDataRef.handType);
+         headCache.myHat.gotoAndStop(inChar.myDataRef.myHat[inChar.myHat].myType);
+         headCache.myHat.inHat.gotoAndStop(Math.ceil(inChar.myDataRef.myHat[inChar.myHat].myIntegrity));
+         headCache.myHat2.gotoAndStop(inChar.myDataRef.myHat[inChar.myHat].myType);
+         headCache.myHat2.inHat.gotoAndStop(Math.ceil(inChar.myDataRef.myHat[inChar.myHat].myIntegrity));
          bodyCache.myShirt.gotoAndStop(inChar.myDataRef.myShirt[inChar.myShirt].myType);
          bodyCache.myShirt.inShirt.gotoAndStop(Math.ceil(inChar.myDataRef.myShirt[inChar.myShirt].myIntegrity));
+         headCache.myMouth.gotoAndStop(inChar.myDataRef.myMouth[inChar.myMouth].myType);
+         inChar.mouthTypeFrame = headCache.myMouth._currentframe;
+         inChar.shirtTypeFrame = bodyCache.myShirt._currentframe;
+         inChar.hatTypeFrame = headCache.myHat._currentframe;
+         inChar.handSpriteFrame = handNoneBackCache.myHandSprite.myHand._currentframe;
+         inChar.handOpenFrame = handNoneBackCache.myHandSprite._currentframe;
+      }
+      else
+      {
+         if(handNoneBackCache._visible)
+         {
+            if(handNoneBackCache.myHandSprite._currentframe != inChar.handOpenFrame)
+               handNoneBackCache.myHandSprite.gotoAndStop(inChar.handOpenFrame);
+
+            if(handNoneBackCache.myHandSprite.myHand._currentframe != inChar.handSpriteFrame) 
+               handNoneBackCache.myHandSprite.myHand.gotoAndStop(inChar.handSpriteFrame);
+               
+            if(handNoneBackCache.myGun.myHand._currentframe != inChar.handSpriteFrame) 
+               handNoneBackCache.myGun.myHand.gotoAndStop(inChar.handSpriteFrame);
+               
+            if(handNoneBackCache.myGun.myHand2._currentframe != inChar.handSpriteFrame) 
+               handNoneBackCache.myGun.myHand2.gotoAndStop(inChar.handSpriteFrame);
+         }
+         if(handNoneFrontCache._visible)
+         {
+            if(handNoneFrontCache.myHandSprite._currentframe != inChar.handOpenFrame)
+               handNoneFrontCache.myHandSprite.gotoAndStop(inChar.handOpenFrame);
+
+            if(handNoneFrontCache.myHandSprite.myHand._currentframe != inChar.handSpriteFrame) 
+               handNoneFrontCache.myHandSprite.myHand.gotoAndStop(inChar.handSpriteFrame);
+               
+            if(handNoneFrontCache.myGun.myHand._currentframe != inChar.handSpriteFrame) 
+               handNoneFrontCache.myGun.myHand.gotoAndStop(inChar.handSpriteFrame);
+               
+            if(handNoneFrontCache.myGun.myHand2._currentframe != inChar.handSpriteFrame) 
+               handNoneFrontCache.myGun.myHand2.gotoAndStop(inChar.handSpriteFrame);
+         }
+         if(handShootBackCache._visible)
+         {
+            if(handShootBackCache.myHandSprite._currentframe != inChar.handOpenFrame)
+               handShootBackCache.myHandSprite.gotoAndStop(inChar.handOpenFrame);
+
+            if(handShootBackCache.myGun.myHand._currentframe != inChar.handSpriteFrame) 
+               handShootBackCache.myGun.myHand.gotoAndStop(inChar.handSpriteFrame);
+               
+            if(handShootBackCache.myGun.myHand2._currentframe != inChar.handSpriteFrame) 
+               handShootBackCache.myGun.myHand2.gotoAndStop(inChar.handSpriteFrame);
+               
+            if(handShootBackCache.myHandSprite.myHand._currentframe != inChar.handSpriteFrame) 
+               handShootBackCache.myHandSprite.myHand.gotoAndStop(inChar.handSpriteFrame);
+         }
+         if(handShootFrontCache._visible)
+         {
+            if(handShootFrontCache.myHandSprite._currentframe != inChar.handOpenFrame)
+               handShootFrontCache.myHandSprite.gotoAndStop(inChar.handOpenFrame);
+
+            if(handShootFrontCache.myHandSprite.myHand._currentframe != inChar.handSpriteFrame) 
+               handShootFrontCache.myHandSprite.myHand.gotoAndStop(inChar.handSpriteFrame);
+               
+            if(handShootFrontCache.myGun.myHand._currentframe != inChar.handSpriteFrame) 
+               handShootFrontCache.myGun.myHand.gotoAndStop(inChar.handSpriteFrame);
+               
+            if(handShootFrontCache.myGun.myHand2._currentframe != inChar.handSpriteFrame) 
+               handShootFrontCache.myGun.myHand2.gotoAndStop(inChar.handSpriteFrame);
+         }
+         if(inChar.mySprite.myHand._visible)
+         {
+            if(inChar.mySprite.myHand._currentframe != inChar.handSpriteFrame) 
+               inChar.mySprite.myHand.gotoAndStop(inChar.handSpriteFrame);
+               
+            if(inChar.mySprite.myHand.myHand._currentframe != inChar.handSpriteFrame) 
+               inChar.mySprite.myHand.myHand.gotoAndStop(inChar.handSpriteFrame);
+         }
+         if(inChar.mySprite.myHand2._visible)
+         {
+            if(inChar.mySprite.myHand2._currentframe != inChar.handSpriteFrame) 
+               inChar.mySprite.myHand2.gotoAndStop(inChar.handSpriteFrame);
+               
+            if(inChar.mySprite.myHand2.myHand._currentframe != inChar.handSpriteFrame) 
+               inChar.mySprite.myHand2.myHand.gotoAndStop(inChar.handSpriteFrame);
+         }
+         if(headCache.myHat._visible)
+         {
+            if(headCache.myHat._currentframe != inChar.hatTypeFrame)
+            {
+               headCache.myHat.gotoAndStop(inChar.hatTypeFrame);
+               headCache.myHat.inHat.gotoAndStop(Math.ceil(inChar.myDataRef.myHat[inChar.myHat].myIntegrity));
+               headCache.myHat2.gotoAndStop(inChar.hatTypeFrame);
+               headCache.myHat2.inHat.gotoAndStop(Math.ceil(inChar.myDataRef.myHat[inChar.myHat].myIntegrity));
+            }
+         }
+         if(bodyCache.myShirt._visible)
+         {
+            if(bodyCache.myShirt._currentframe != inChar.shirtTypeFrame)
+            {
+               bodyCache.myShirt.gotoAndStop(inChar.shirtTypeFrame);
+               bodyCache.myShirt.inShirt.gotoAndStop(Math.ceil(inChar.myDataRef.myShirt[inChar.myShirt].myIntegrity));
+            }
+         }
+         if(headCache.myMouth._visible)
+         {
+            if(headCache.myMouth._currentframe != inChar.hatTypeFrame)
+            {
+               headCache.myMouth.gotoAndStop(inChar.hatTypeFrame);
+            }
+         }
       }
    }
    static function setPerspectiveScale(inX, inY, inRoom)

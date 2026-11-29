@@ -145,3 +145,5 @@ if (_root.stats_mc == undefined) {
       statsText.htmlText = "<xml><fps>FPS: " + lastFps + " / " + TARGET_FPS + "</fps><ms>MS: " + deltaMs + " ms</ms></xml>";
    };
 }
+// 29/11/2026 dyzqy: Faster entry into the game(I can put everything that is needed in the menu screen later)
+gotoAndPlay(9);
