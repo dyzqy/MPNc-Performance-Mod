@@ -305,6 +305,8 @@ class MadnessCharacter extends MovieClip
          this.myDataRef.amSurprised = false;
       }
       this.myPulseNumber = SwainMath.randomNumber(1,30);
+      // 30/11/2026 dyzqy: Disables mouse checks for the movieclip and its children.
+      this.enabled = false;
    }
    function pauseTick()
    {
@@ -314,6 +316,7 @@ class MadnessCharacter extends MovieClip
          this.onEnterFrame = this.tick;
       }
    }
+   var lastTargetFrame:String = undefined;
    function tick()
    {
       // 21/11/2026 dyzqy: Offscreen culling.
@@ -328,9 +331,9 @@ class MadnessCharacter extends MovieClip
       if(this.myRoom == -1)
       {
          trace("ERROR! Character without room!");
-         trace("ERROR! Character without room!");
-         trace("ERROR! Character without room!");
-         trace("ERROR! Character without room!");
+         // trace("ERROR! Character without room!");
+         // trace("ERROR! Character without room!");
+         // trace("ERROR! Character without room!");
       }
       if(this.amPlayer && this.inputAllowed())
       {
@@ -475,46 +478,48 @@ class MadnessCharacter extends MovieClip
       this._x += this.mySpeedRight * this.myDataRef.mySpeedBoost * this.slowmoSpeedMod * this.doorLockBoost * this.heavySpeedMod;
       this._y += this.mySpeedDown * this.myDataRef.mySpeedBoost * this.slowmoSpeedMod * this.doorLockBoost * this.heavySpeedMod;
       this.hittingObstacle = false;
-      if(this.myStatus != "cover")
+      // 30/11/2026 dyzqy: Improving the performance
+      if(this.myStatus != "cover" && !this.targetLock)
       {
          _loc2_ = 0;
-         // 28/11/2026 dyzqy: TODO: Improve the performance in this
          while(_loc2_ < MadnessObstacle.allObstacles.length)
          {
-            if(!MadnessObstacle.allObstacles[_loc2_].myDataRef.noClip && !this.targetLock)
+            var obstacle = MadnessObstacle.allObstacles[_loc2_];
+            if(!obstacle.myDataRef.noClip)
             {
-               if(this._x < MadnessObstacle.allObstacles[_loc2_]._x + MadnessObstacle.allObstacles[_loc2_].myWidth / 2 + this.myWidth / 2 && this._x > MadnessObstacle.allObstacles[_loc2_]._x - MadnessObstacle.allObstacles[_loc2_].myWidth / 2 - this.myWidth / 2 && this._y < MadnessObstacle.allObstacles[_loc2_]._y + MadnessObstacle.allObstacles[_loc2_].myDepth / 2 && this._y > MadnessObstacle.allObstacles[_loc2_]._y - MadnessObstacle.allObstacles[_loc2_].myDepth / 2)
+               if(this._x < obstacle._x + obstacle.myWidth / 2 + this.myWidth / 2 && this._x > obstacle._x - obstacle.myWidth / 2 - this.myWidth / 2 && this._y < obstacle._y + obstacle.myDepth / 2 && this._y > obstacle._y - obstacle.myDepth / 2)
                {
                   this.hittingObstacle = true;
-                  if(this._x - this.mySpeedRight * this.slowmoSpeedMod * this.doorLockBoost <= MadnessObstacle.allObstacles[_loc2_]._x - MadnessObstacle.allObstacles[_loc2_].myWidth / 2 - this.myWidth / 2 || this._x - this.mySpeedRight * this.slowmoSpeedMod * this.doorLockBoost >= MadnessObstacle.allObstacles[_loc2_]._x + MadnessObstacle.allObstacles[_loc2_].myWidth / 2 + this.myWidth / 2)
+                  if(this._x - this.mySpeedRight * this.slowmoSpeedMod * this.doorLockBoost <= obstacle._x - obstacle.myWidth / 2 - this.myWidth / 2 || this._x - this.mySpeedRight * this.slowmoSpeedMod * this.doorLockBoost >= obstacle._x + obstacle.myWidth / 2 + this.myWidth / 2)
                   {
-                     if(this._x - this.mySpeedRight * this.slowmoSpeedMod * this.doorLockBoost < MadnessObstacle.allObstacles[_loc2_]._x)
+                     if(this._x - this.mySpeedRight * this.slowmoSpeedMod * this.doorLockBoost < obstacle._x)
                      {
-                        this._x = MadnessObstacle.allObstacles[_loc2_]._x - MadnessObstacle.allObstacles[_loc2_].myWidth / 2 - this.myWidth / 2 - 1;
+                        this._x = obstacle._x - obstacle.myWidth / 2 - this.myWidth / 2 - 1;
                      }
                      else
                      {
-                        this._x = MadnessObstacle.allObstacles[_loc2_]._x + MadnessObstacle.allObstacles[_loc2_].myWidth / 2 + this.myWidth / 2 + 1;
+                        this._x = obstacle._x + obstacle.myWidth / 2 + this.myWidth / 2 + 1;
                      }
                   }
-                  if(this._y - this.mySpeedDown * this.slowmoSpeedMod * this.doorLockBoost <= MadnessObstacle.allObstacles[_loc2_]._y - MadnessObstacle.allObstacles[_loc2_].myDepth / 2 || this._y - this.mySpeedDown * this.slowmoSpeedMod * this.doorLockBoost >= MadnessObstacle.allObstacles[_loc2_]._y + MadnessObstacle.allObstacles[_loc2_].myDepth / 2)
+                  if(this._y - this.mySpeedDown * this.slowmoSpeedMod * this.doorLockBoost <= obstacle._y - obstacle.myDepth / 2 || this._y - this.mySpeedDown * this.slowmoSpeedMod * this.doorLockBoost >= obstacle._y + obstacle.myDepth / 2)
                   {
-                     if(this._y - this.mySpeedDown * this.slowmoSpeedMod * this.doorLockBoost < MadnessObstacle.allObstacles[_loc2_]._y)
+                     if(this._y - this.mySpeedDown * this.slowmoSpeedMod * this.doorLockBoost < obstacle._y)
                      {
-                        this._y = MadnessObstacle.allObstacles[_loc2_]._y - MadnessObstacle.allObstacles[_loc2_].myDepth / 2 - 1;
+                        this._y = obstacle._y - obstacle.myDepth / 2 - 1;
                      }
                      else
                      {
-                        this._y = MadnessObstacle.allObstacles[_loc2_]._y + MadnessObstacle.allObstacles[_loc2_].myDepth / 2 + 1;
+                        this._y = obstacle._y + obstacle.myDepth / 2 + 1;
                      }
                   }
-                  if(this.intendedTarget == this.targetPickup && this.intendedTarget != undefined && this.targetLock)
-                  {
-                     this.initiatePickup();
-                  }
+                  // 30/11/2026 dyzqy: This can never be reached because there is a check for !this.targetLock
+                  // if(this.intendedTarget == this.targetPickup && this.intendedTarget != undefined && this.targetLock)
+                  // {
+                  //    this.initiatePickup();
+                  // }
                   if(this.moveRight || this.moveLeft)
                   {
-                     if(this._x == MadnessObstacle.allObstacles[_loc2_]._x + MadnessObstacle.allObstacles[_loc2_].myWidth / 2 + this.myWidth / 2 + 1 || this._x == MadnessObstacle.allObstacles[_loc2_]._x - MadnessObstacle.allObstacles[_loc2_].myWidth / 2 - this.myWidth / 2 - 1)
+                     if(this._x == obstacle._x + obstacle.myWidth / 2 + this.myWidth / 2 + 1 || this._x == obstacle._x - obstacle.myWidth / 2 - this.myWidth / 2 - 1)
                      {
                         this._y += 4 * this.slowmoSpeedMod * this.doorLockBoost;
                         this.mySpeedDown += 0.1;
@@ -524,7 +529,7 @@ class MadnessCharacter extends MovieClip
                   {
                      if(this.moveUp || this.moveDown)
                      {
-                        if(this._y == MadnessObstacle.allObstacles[_loc2_]._y + MadnessObstacle.allObstacles[_loc2_].myDepth / 2 + 1 || this._y == MadnessObstacle.allObstacles[_loc2_]._y - MadnessObstacle.allObstacles[_loc2_].myDepth / 2 - 1)
+                        if(this._y == obstacle._y + obstacle.myDepth / 2 + 1 || this._y == obstacle._y - obstacle.myDepth / 2 - 1)
                         {
                            if(this.isFacingRight)
                            {
@@ -546,16 +551,17 @@ class MadnessCharacter extends MovieClip
             _loc2_ = _loc2_ + 1;
          }
       }
-      if(!this.targetLock && !this.targetApproach && this.myStatus != "dodge" && this.myRoster == MadnessRoster.playerRoster)
+      if(!this.targetLock && !this.targetApproach && this.myStatus != "dodge" && this.myRoster == MadnessRoster.playerRoster && (this.mySpeedRight != 0 || this.mySpeedLeft != 0))
       {
          _loc2_ = 0;
          while(_loc2_ < this._parent.noColliders.length)
          {
-            if(this._parent.noColliders[_loc2_] != this)
+            var noCollider = this._parent.noColliders[_loc2_];
+            if(noCollider != this)
             {
-               if(this._x < this._parent.noColliders[_loc2_]._x + this._parent.noColliders[_loc2_].myWidth / 2 * (this._yscale / 100) + this.myWidth / 2 * (this._yscale / 100) && this._x > this._parent.noColliders[_loc2_]._x - this._parent.noColliders[_loc2_].myWidth / 2 * (this._yscale / 100) - this.myWidth / 2 * (this._yscale / 100) && this._y < this._parent.noColliders[_loc2_]._y + this._parent.noColliders[_loc2_].myDepth / 2 * (this._parent.noColliders[_loc2_]._yscale / 100) && this._y > this._parent.noColliders[_loc2_]._y - this._parent.noColliders[_loc2_].myDepth / 2 * (this._parent.noColliders[_loc2_]._yscale / 100))
+               if(this._x < noCollider._x + noCollider.myWidth / 2 * (this._yscale / 100) + this.myWidth / 2 * (this._yscale / 100) && this._x > noCollider._x - noCollider.myWidth / 2 * (this._yscale / 100) - this.myWidth / 2 * (this._yscale / 100) && this._y < noCollider._y + noCollider.myDepth / 2 * (noCollider._yscale / 100) && this._y > noCollider._y - noCollider.myDepth / 2 * (noCollider._yscale / 100))
                {
-                  if(this.mySpeedRight > 0 && this.moveRight && this._x < this._parent.noColliders[_loc2_]._x || this.mySpeedRight < 0 && this.moveLeft && this._x > this._parent.noColliders[_loc2_]._x)
+                  if(this.mySpeedRight > 0 && this.moveRight && this._x < noCollider._x || this.mySpeedRight < 0 && this.moveLeft && this._x > noCollider._x)
                   {
                      this._x -= this.mySpeedRight * this.slowmoSpeedMod * this.doorLockBoost;
                      if(this.mySpeedDown == 0)
@@ -563,7 +569,7 @@ class MadnessCharacter extends MovieClip
                         this.mySpeedRight = 0;
                      }
                   }
-                  if(this.mySpeedDown > 0 && this.moveDown && this._y < this._parent.noColliders[_loc2_]._y || this.mySpeedDown < 0 && this.moveUp && this._y > this._parent.noColliders[_loc2_]._y)
+                  if(this.mySpeedDown > 0 && this.moveDown && this._y < noCollider._y || this.mySpeedDown < 0 && this.moveUp && this._y > noCollider._y)
                   {
                      this._y -= this.mySpeedDown * this.slowmoSpeedMod * this.doorLockBoost;
                      if(this.mySpeedRight == 0)
@@ -982,8 +988,9 @@ class MadnessCharacter extends MovieClip
          targetFrame = "idle";
       }
 
-      if(targetFrame != undefined)
+      if(targetFrame != undefined && targetFrame != this.lastTargetFrame)
       {
+         this.lastTargetFrame = targetFrame;
          this.gotoAndStop(targetFrame);
       }
 
