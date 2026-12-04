@@ -319,11 +319,6 @@ class MadnessCharacter extends MovieClip
    var lastTargetFrame:String = undefined;
    function tick()
    {
-      // 21/11/2026 dyzqy: Offscreen culling.
-      // 22/11/2026 dyzqy: there's no such variable as camX or camY, am I crazy or what
-      // var offScreen = (Math.abs(this._x - camX) > 950 || Math.abs(this._y - camY) > 650);
-      // this._visible = !offScreen;
-
       if(this._parent.paused)
       {
          this.onEnterFrame = this.pauseTick;
@@ -341,8 +336,6 @@ class MadnessCharacter extends MovieClip
       }
       else if(!MadnessTransition.transitionLock && this.inputAllowed() && !this.myDataRef.standStill)
       {
-         // 21/11/2026 dyzqy: Limit the AI calls, it is quite expensive... 
-         // 24/11/2026 dyzqy: There's no need to do this!
          MadnessAI.setActions(this);
       }
       if(this._alpha < 100)
@@ -992,9 +985,12 @@ class MadnessCharacter extends MovieClip
       {
          this.lastTargetFrame = targetFrame;
          this.gotoAndStop(targetFrame);
+         // 04/11/2026 dyzqy: Only when changing the frame do we need to set the frames of all other things
+         //            (TODO) Fix the bug it causes, which is some skins are broken if they have a "start level" animation. 
+         MadnessCharacter.adjustSprite(this);   
       }
+      MadnessCharacter.adjustSpriteUpdate(this);
 
-      MadnessCharacter.adjustSprite(this);
       this.aimFlashTimer = this.aimFlashTimer + 1;
       if(this.aimFlashTimer <= 5)
       {
@@ -3703,9 +3699,6 @@ class MadnessCharacter extends MovieClip
    function checkAttackHit(inMeleeDir, inMeleeType, inWeapon)
    {
       // 21/11/2026 dyzqy: From what I understand, this is used to check if a bullet has hit a target. Since there aren't small targets, this could be increased(to lower expensive hit test calculations)
-      //            (TODO) Or, if I am crazy enough, I *could* technically divide the level in chuncks, and only check the hitTest if there is a Grunt(I will be using this term for "characters") in that chunck
-      //                   Original: 3, 7
-      // 25/11/2026 dyzqy: Reverted to original for testing purposes and seeing performance differences
       this.bulletCheckDistance = SwainMath.randomNumber(3, 7);
       var _loc6_ = undefined;
       var _loc22_ = undefined;
@@ -4693,42 +4686,7 @@ class MadnessCharacter extends MovieClip
       // {
       //    headCache.nextFrame();
       // }
-      if(inChar.isFacingRight && inChar.myDataRef.myWeapons[inChar.myWeapon].twoHand && inChar.facingOpposite)
-      {
-         bodyCache._xscale = -100;
-      }
-      else
-      {
-         bodyCache._xscale = 100;
-      }
-      if(inChar.myAimX != undefined && inChar.myStatus != "recover" && inChar.myStatus != "stun" && inChar.myStatus != "startup" && inChar.myStatus != "magic" && inChar.myHealth > 0)
-      {
-         var _loc5_ = undefined;
-         if(inChar.myDataRef.myWeapons[inChar.myWeapon] == undefined && (inChar.isFacingRight && inChar.myAimX < inChar._x || !inChar.isFacingRight && inChar.myAimX > inChar._x))
-         {
-            _loc5_ = 90;
-         }
-         else if(inChar.myAimX > inChar._x)
-         {
-            _loc5_ = SwainMath.calculate_rotation(inChar._x,inChar._y - 65,inChar.myAimX,inChar.myAimY);
-         }
-         else
-         {
-            _loc5_ = - SwainMath.calculate_rotation(inChar._x,inChar._y - 65,inChar.myAimX,inChar.myAimY);
-         }
-         if(_loc5_ < 70)
-         {
-            _loc5_ = 70;
-         }
-         if(_loc5_ > 110)
-         {
-            _loc5_ = 110;
-         }
-         _loc5_ -= 90;
-         headCache._rotation += (_loc5_ - headCache._rotation) / 3;
-         headCache._x = SwainMath.get_position(-5,34,bodyCache._rotation + 6 + _loc5_ / 2.5,36,"x");
-         headCache._y = SwainMath.get_position(-5,34,bodyCache._rotation + 6 + (5 + _loc5_ / 2.5),36 - (5 + _loc5_ / 2.5) / 5,"y");
-      }
+      // 04/12/2026 dyzqy: Moved out sections that need updates every single frame to its own function
       // 23/11/2026 dyzqy: Commented nextFrame(), implemented the bool directly into the gotoAndStop
       // 24/11/2026 dyzqy: There is also no need to be running it every single frame, only when it changes!
       var targetFrame:Number = 1 + inChar.headDamage * 5 + inChar.headSpray;
@@ -5148,76 +5106,7 @@ class MadnessCharacter extends MovieClip
          _loc3_ = handShootBackCache;
          _loc7_ = handNoneBackCache;
       }
-      if(_loc8_ < _loc2_.myROF + inChar.shootWaitBuffer * 0.5)
-      {
-         inChar.lastGunX = _loc3_.myGun._x;
-         inChar.lastGunY = _loc3_.myGun._y;
-         inChar.lastGunRot = _loc3_._rotation;
-      }
-      if(inChar.reloadTimer == -1 && _loc8_ > _loc2_.myROF + inChar.shootWaitBuffer * 0.5 && inChar.myStatus.substr(0,5) != "melee" && inChar.myStatus.substr(0,7) != "unarmed" && _loc8_ <= _loc2_.myROF + inChar.shootWaitBuffer)
-      {
-         var _loc6_ = new Object();
-         _loc6_.x = _loc7_.myGun._x;
-         _loc6_.y = _loc7_.myGun._y;
-         _loc7_.localToGlobal(_loc6_);
-         _loc3_.globalToLocal(_loc6_);
-         _loc3_.myGun._x = inChar.lastGunX;
-         _loc3_.myGun._y = inChar.lastGunY;
-         _loc3_._rotation = inChar.lastGunRot;
-         if(_loc7_._rotation - _loc3_._rotation > 180)
-         {
-            _loc3_._rotation += (_loc7_._rotation - _loc3_._rotation - 360) / ((inChar.shootWaitBuffer + _loc2_.myROF - _loc8_ + 2) * 0.2);
-         }
-         else
-         {
-            _loc3_._rotation += (_loc7_._rotation - _loc3_._rotation) / ((inChar.shootWaitBuffer + _loc2_.myROF - _loc8_ + 2) * 0.2);
-         }
-         SwainMath.move_me(_loc3_.myGun,SwainMath.calculate_rotation(_loc3_.myGun._x,_loc3_.myGun._y,_loc6_.x,_loc6_.y),SwainMath.get_distance2(_loc3_.myGun._x,_loc3_.myGun._y,_loc6_.x,_loc6_.y) / ((inChar.shootWaitBuffer + _loc2_.myROF - _loc8_ + 5) * 0.2));
-         inChar.lastGunX = _loc3_.myGun._x;
-         inChar.lastGunY = _loc3_.myGun._y;
-         inChar.lastGunRot = _loc3_._rotation;
-      }
-      else
-      {
-         if(inChar.rofTimer == 1)
-         {
-            handShootFrontCache.myGun._x = - handShootFrontCache.myGun.myHand._x + inChar.myDataRef.myWeapons[inChar.myWeapon].xOffset;
-            handShootFrontCache.myGun._y = - handShootFrontCache.myGun.myHand._y + inChar.myDataRef.myWeapons[inChar.myWeapon].yOffset;
-            handShootBackCache.myGun._x = - handShootBackCache.myGun.myHand._x + inChar.myDataRef.myWeapons[inChar.myWeapon].xOffset;
-            handShootBackCache.myGun._y = - handShootBackCache.myGun.myHand._y + inChar.myDataRef.myWeapons[inChar.myWeapon].yOffset;
-         }
-         if(!_loc2_.melee && inChar.myStatus.substr(0,7) != "unarmed" && inChar.myStatus.substr(0,5) != "melee" && _loc2_ != undefined && inChar.myStatus != "swap" && inChar.myStats != "recover" && inChar.myStatus != "startup" && inChar.myStatus != "pickup" && inChar.myStatus.substr(0,4) != "stun" && inChar.myStatus != "magic")
-         {
-            if(inChar.reloadTimer > -1)
-            {
-               handShootFrontCache._rotation = -30;
-               handShootBackCache._rotation = -30;
-            }
-            else
-            {
-               if(inChar.myAimX <= inChar._x && inChar.isFacingRight || inChar.myAimX >= inChar._x && !inChar.isFacingRight)
-               {
-                  handShootFrontCache._rotation = -90 - SwainMath.calculate_rotation(inChar._x - handShootFrontCache._x,inChar._y - handShootFrontCache._y,inChar.myAimX,inChar.myAimY);
-                  handShootBackCache._rotation = -90 + SwainMath.calculate_rotation(inChar._x + handShootBackCache._x,inChar._y - handShootBackCache._y,inChar.myAimX,inChar.myAimY);
-               }
-               else
-               {
-                  handShootFrontCache._rotation = -90 + SwainMath.calculate_rotation(inChar._x - handShootFrontCache._x,inChar._y - handShootFrontCache._y,inChar.myAimX,inChar.myAimY);
-                  handShootBackCache._rotation = -90 - SwainMath.calculate_rotation(inChar._x + handShootBackCache._x,inChar._y - handShootBackCache._y,inChar.myAimX,inChar.myAimY);
-               }
-               if(inChar._rotation > 0 && !inChar.facingOpposite || inChar._rotation < 0 && inChar.facingOpposite)
-               {
-                  handShootFrontCache._rotation += inChar._rotation;
-                  handShootBackCache._rotation += inChar._rotation;
-               }
-               else
-               {
-                  handShootFrontCache._rotation -= inChar._rotation;
-                  handShootBackCache._rotation -= inChar._rotation;
-               }
-            }
-         }
-      }
+      // 04/12/2026 dyzqy: Moved out sections that need updates every single frame to its own function
       if(inChar.myDataRef.noHands)
       {
          handShootFrontCache._visible = handShootBackCache._visible = false;
@@ -5289,30 +5178,7 @@ class MadnessCharacter extends MovieClip
       {
          ItemGenerator.setItemSprite(bodyCache.myBackup.mySprite,inChar.myDataRef.myWeapons[0]);
       }
-      if(inChar.myDataRef.myCharacter == "tricky" && (inChar.myHealth > 0 || inChar.myStatus.substr(0,7) == "wounded"))
-      {
-         if(inChar.mySprite._currentframe <= 2)
-         {
-            inChar.myHeadStartX = -6.5;
-            inChar.myHeadStartY = -2;
-            inChar.myHeadRot = 0;
-            inChar.myHand1StartX = handNoneFrontCache.myHand._x;
-            inChar.myHand1StartY = handNoneFrontCache.myHand._y;
-            inChar.myHand1Rot = handNoneFrontCache.myHand._rotation;
-            inChar.myHand2StartX = handNoneBackCache.myHand._x;
-            inChar.myHand2StartY = handNoneBackCache.myHand._y;
-            inChar.myHand2Rot = handNoneBackCache.myHand._rotation;
-         }
-         headCache.headSprite._x = inChar.myHeadStartX + SwainMath.randomNumber(-15,15) / 10;
-         headCache.headSprite._y = inChar.myHeadStartY + SwainMath.randomNumber(-15,15) / 10;
-         headCache.headSprite._rotation = inChar.myHeadRot + SwainMath.randomNumber(-40,40) / 10;
-         handNoneFrontCache.myHand._x = inChar.myHand1StartX + SwainMath.randomNumber(-15,15) / 10;
-         handNoneFrontCache.myHand._y = inChar.myHand1StartY + SwainMath.randomNumber(-15,15) / 10;
-         handNoneFrontCache.myHand._rotation = inChar.myHand1Rot + SwainMath.randomNumber(-40,40) / 10;
-         handNoneBackCache.myHand._x = inChar.myHand2StartX + SwainMath.randomNumber(-15,15) / 10;
-         handNoneBackCache.myHand._y = inChar.myHand2StartY + SwainMath.randomNumber(-15,15) / 10;
-         handNoneBackCache.myHand._rotation = inChar.myHand2Rot + SwainMath.randomNumber(-40,40) / 10;
-      }
+      // 04/12/2026 dyzqy: Moved out sections that need updates every single frame to its own function
       if(inChar.interactTarget != undefined)
       {
          // 23/11/2026 dyzqy: Adding the condition as a value(true booleans are 1)
@@ -5572,6 +5438,146 @@ class MadnessCharacter extends MovieClip
          }
       }
    }
+   // 04/12/2026 dyzqy: I fon't know what to name it. Basically  houses all instructions that need to run every single frame.
+   static function adjustSpriteUpdate(inChar)
+   {
+      var headCache = inChar.mySprite.myHead.myPart;
+      var bodyCache = inChar.mySprite.myBody.myPart;
+      var handNoneFrontCache = inChar.mySprite.handNone_front;
+      var handShootFrontCache = inChar.mySprite.handShoot_front;
+      var handNoneBackCache = inChar.mySprite.handNone_back;
+      var handShootBackCache = inChar.mySprite.handShoot_back;
+      if(inChar.isFacingRight && inChar.myDataRef.myWeapons[inChar.myWeapon].twoHand && inChar.facingOpposite)
+      {
+         bodyCache._xscale = -100;
+      }
+      else
+      {
+         bodyCache._xscale = 100;
+      }
+      if(inChar.myAimX != undefined && inChar.myStatus != "recover" && inChar.myStatus != "stun" && inChar.myStatus != "startup" && inChar.myStatus != "magic" && inChar.myHealth > 0)
+      {
+         var _loc5_ = undefined;
+         if(inChar.myDataRef.myWeapons[inChar.myWeapon] == undefined && (inChar.isFacingRight && inChar.myAimX < inChar._x || !inChar.isFacingRight && inChar.myAimX > inChar._x))
+         {
+            _loc5_ = 90;
+         }
+         else if(inChar.myAimX > inChar._x)
+         {
+            _loc5_ = SwainMath.calculate_rotation(inChar._x,inChar._y - 65,inChar.myAimX,inChar.myAimY);
+         }
+         else
+         {
+            _loc5_ = - SwainMath.calculate_rotation(inChar._x,inChar._y - 65,inChar.myAimX,inChar.myAimY);
+         }
+         if(_loc5_ < 70)
+         {
+            _loc5_ = 70;
+         }
+         if(_loc5_ > 110)
+         {
+            _loc5_ = 110;
+         }
+         _loc5_ -= 90;
+         headCache._rotation += (_loc5_ - headCache._rotation) / 3;
+         headCache._x = SwainMath.get_position(-5,34,bodyCache._rotation + 6 + _loc5_ / 2.5,36,"x");
+         headCache._y = SwainMath.get_position(-5,34,bodyCache._rotation + 6 + (5 + _loc5_ / 2.5),36 - (5 + _loc5_ / 2.5) / 5,"y");
+      }
+      if(_loc8_ < _loc2_.myROF + inChar.shootWaitBuffer * 0.5)
+      {
+         inChar.lastGunX = _loc3_.myGun._x;
+         inChar.lastGunY = _loc3_.myGun._y;
+         inChar.lastGunRot = _loc3_._rotation;
+      }
+      if(inChar.reloadTimer == -1 && _loc8_ > _loc2_.myROF + inChar.shootWaitBuffer * 0.5 && inChar.myStatus.substr(0,5) != "melee" && inChar.myStatus.substr(0,7) != "unarmed" && _loc8_ <= _loc2_.myROF + inChar.shootWaitBuffer)
+      {
+         var _loc6_ = new Object();
+         _loc6_.x = _loc7_.myGun._x;
+         _loc6_.y = _loc7_.myGun._y;
+         _loc7_.localToGlobal(_loc6_);
+         _loc3_.globalToLocal(_loc6_);
+         _loc3_.myGun._x = inChar.lastGunX;
+         _loc3_.myGun._y = inChar.lastGunY;
+         _loc3_._rotation = inChar.lastGunRot;
+         if(_loc7_._rotation - _loc3_._rotation > 180)
+         {
+            _loc3_._rotation += (_loc7_._rotation - _loc3_._rotation - 360) / ((inChar.shootWaitBuffer + _loc2_.myROF - _loc8_ + 2) * 0.2);
+         }
+         else
+         {
+            _loc3_._rotation += (_loc7_._rotation - _loc3_._rotation) / ((inChar.shootWaitBuffer + _loc2_.myROF - _loc8_ + 2) * 0.2);
+         }
+         SwainMath.move_me(_loc3_.myGun,SwainMath.calculate_rotation(_loc3_.myGun._x,_loc3_.myGun._y,_loc6_.x,_loc6_.y),SwainMath.get_distance2(_loc3_.myGun._x,_loc3_.myGun._y,_loc6_.x,_loc6_.y) / ((inChar.shootWaitBuffer + _loc2_.myROF - _loc8_ + 5) * 0.2));
+         inChar.lastGunX = _loc3_.myGun._x;
+         inChar.lastGunY = _loc3_.myGun._y;
+         inChar.lastGunRot = _loc3_._rotation;
+      }
+      else
+      {
+         if(inChar.rofTimer == 1)
+         {
+            handShootFrontCache.myGun._x = - handShootFrontCache.myGun.myHand._x + inChar.myDataRef.myWeapons[inChar.myWeapon].xOffset;
+            handShootFrontCache.myGun._y = - handShootFrontCache.myGun.myHand._y + inChar.myDataRef.myWeapons[inChar.myWeapon].yOffset;
+            handShootBackCache.myGun._x = - handShootBackCache.myGun.myHand._x + inChar.myDataRef.myWeapons[inChar.myWeapon].xOffset;
+            handShootBackCache.myGun._y = - handShootBackCache.myGun.myHand._y + inChar.myDataRef.myWeapons[inChar.myWeapon].yOffset;
+         }
+         if(!_loc2_.melee && inChar.myStatus.substr(0,7) != "unarmed" && inChar.myStatus.substr(0,5) != "melee" && _loc2_ != undefined && inChar.myStatus != "swap" && inChar.myStats != "recover" && inChar.myStatus != "startup" && inChar.myStatus != "pickup" && inChar.myStatus.substr(0,4) != "stun" && inChar.myStatus != "magic")
+         {
+            if(inChar.reloadTimer > -1)
+            {
+               handShootFrontCache._rotation = -30;
+               handShootBackCache._rotation = -30;
+            }
+            else
+            {
+               if(inChar.myAimX <= inChar._x && inChar.isFacingRight || inChar.myAimX >= inChar._x && !inChar.isFacingRight)
+               {
+                  handShootFrontCache._rotation = -90 - SwainMath.calculate_rotation(inChar._x - handShootFrontCache._x,inChar._y - handShootFrontCache._y,inChar.myAimX,inChar.myAimY);
+                  handShootBackCache._rotation = -90 + SwainMath.calculate_rotation(inChar._x + handShootBackCache._x,inChar._y - handShootBackCache._y,inChar.myAimX,inChar.myAimY);
+               }
+               else
+               {
+                  handShootFrontCache._rotation = -90 + SwainMath.calculate_rotation(inChar._x - handShootFrontCache._x,inChar._y - handShootFrontCache._y,inChar.myAimX,inChar.myAimY);
+                  handShootBackCache._rotation = -90 - SwainMath.calculate_rotation(inChar._x + handShootBackCache._x,inChar._y - handShootBackCache._y,inChar.myAimX,inChar.myAimY);
+               }
+               if(inChar._rotation > 0 && !inChar.facingOpposite || inChar._rotation < 0 && inChar.facingOpposite)
+               {
+                  handShootFrontCache._rotation += inChar._rotation;
+                  handShootBackCache._rotation += inChar._rotation;
+               }
+               else
+               {
+                  handShootFrontCache._rotation -= inChar._rotation;
+                  handShootBackCache._rotation -= inChar._rotation;
+               }
+            }
+         }
+      }
+      if(inChar.myDataRef.myCharacter == "tricky" && (inChar.myHealth > 0 || inChar.myStatus.substr(0,7) == "wounded"))
+      {
+         if(inChar.mySprite._currentframe <= 2)
+         {
+            inChar.myHeadStartX = -6.5;
+            inChar.myHeadStartY = -2;
+            inChar.myHeadRot = 0;
+            inChar.myHand1StartX = handNoneFrontCache.myHand._x;
+            inChar.myHand1StartY = handNoneFrontCache.myHand._y;
+            inChar.myHand1Rot = handNoneFrontCache.myHand._rotation;
+            inChar.myHand2StartX = handNoneBackCache.myHand._x;
+            inChar.myHand2StartY = handNoneBackCache.myHand._y;
+            inChar.myHand2Rot = handNoneBackCache.myHand._rotation;
+         }
+         headCache.headSprite._x = inChar.myHeadStartX + SwainMath.randomNumber(-15,15) / 10;
+         headCache.headSprite._y = inChar.myHeadStartY + SwainMath.randomNumber(-15,15) / 10;
+         headCache.headSprite._rotation = inChar.myHeadRot + SwainMath.randomNumber(-40,40) / 10;
+         handNoneFrontCache.myHand._x = inChar.myHand1StartX + SwainMath.randomNumber(-15,15) / 10;
+         handNoneFrontCache.myHand._y = inChar.myHand1StartY + SwainMath.randomNumber(-15,15) / 10;
+         handNoneFrontCache.myHand._rotation = inChar.myHand1Rot + SwainMath.randomNumber(-40,40) / 10;
+         handNoneBackCache.myHand._x = inChar.myHand2StartX + SwainMath.randomNumber(-15,15) / 10;
+         handNoneBackCache.myHand._y = inChar.myHand2StartY + SwainMath.randomNumber(-15,15) / 10;
+         handNoneBackCache.myHand._rotation = inChar.myHand2Rot + SwainMath.randomNumber(-40,40) / 10;
+      }
+   }
    static function setPerspectiveScale(inX, inY, inRoom)
    {
       var _loc5_ = 100;
@@ -5638,14 +5644,11 @@ class MadnessCharacter extends MovieClip
       {
          _loc2_ /= inMC.myDataRef.myScale;
       }
-      // 22/11/2026 dyzqy: Holy this is hella inefficient, doing CRAZY AMOUNT of decimal point calculations per FRAME, per GRUNT
-      //            (TODO) Verify this doesn't break anything    
-      var depth:Number = Math.floor(inNum * _loc2_ * 1000) + 100;
-      while(inMC._parent.getInstanceAtDepth(depth) != undefined)
+      while(inMC._parent.getInstanceAtDepth(Math.floor(inNum * _loc2_ * 1000) + 100) != undefined)
       {
-         depth--;
+         inNum -= 0.001;
       }
-      inMC.swapDepths(depth);
+      inMC.swapDepths(Math.floor(inNum * _loc2_ * 1000) + 100);
    }
    function findClosestObstacle()
    {

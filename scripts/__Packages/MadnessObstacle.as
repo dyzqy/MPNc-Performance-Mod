@@ -77,9 +77,7 @@ class MadnessObstacle extends MovieClip
          this.removeMe();
          this.amCover = false;
       }
-      // 22/11/2026 dyzqy: An obstacle is an immovable object... No need to change its depth every time :)
-      //            (TODO) Commented it! Verify it works.
-      // MadnessCharacter.setMyDepth(this,this._yscale);
+      MadnessCharacter.setMyDepth(this,this._yscale);
       // 28/11/2026 dyzqy: Limited gotoAndStop calls to only when they are needed. 
       if(!this.amCover)
       {
