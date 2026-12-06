@@ -1388,7 +1388,15 @@ class MadnessCharacter extends MovieClip
             {
                if(!this.blocking)
                {
-                  this.actionTimer = 1;
+                  // 06/12/2026 dyzqy: Fixes the one frame of "not blocking" which makes the melee weapon sprite flash
+                  if(this.moveRight || this.moveLeft || this.moveUp || this.moveDown)
+                  {
+                     this.actionTimer = 99;
+                  }
+                  else
+                  {
+                     this.actionTimer = 1;
+                  }
                }
                else
                {
@@ -4294,6 +4302,12 @@ class MadnessCharacter extends MovieClip
       this.actionTimer = 1;
       this.recoilTimer = 14;
       MadnessCharacter.makeSpritePart(this,this.mySprite.handNone_front,"Melee - Block" + String(SwainMath.randomNumber(2,6)));
+      
+      // 06/12/2026 dyzqy: Fixed how blocking a melee attacks makes the weapon start flashing.
+      var currentWeapon = this.myDataRef.myWeapons[this.myWeapon];
+      this.mySprite.handNone_front.myGun.myMelee.gotoAndStop(currentWeapon.myType);
+      ItemGenerator.setItemSprite(this.mySprite.handNone_front.myGun.myMelee.mySprite, currentWeapon);
+      MadnessCharacter.applyHandSkins(this);
    }
    function blockBullet(inSource, inX, inY, inWeapon)
    {
@@ -4526,9 +4540,7 @@ class MadnessCharacter extends MovieClip
             inContainer.partSprite._visible = false;
             inContainer.myPart._x = 0;
             inContainer.myPart._y = 0;
-
-            // 21/11/2026 dyzqy: Caching the head as a bitmap requires rerasterizing it every single time it moves. Just keep it as a vector graphic and save on some CPU cycles.
-            // inContainer.myPart.cacheAsBitmap = true;
+            inContainer.myPart.cacheAsBitmap = true;
          }
          else if(inID == "remove3")
          {
