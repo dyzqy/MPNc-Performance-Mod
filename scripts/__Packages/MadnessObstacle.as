@@ -83,15 +83,15 @@ class MadnessObstacle extends MovieClip
       {
          if(this.myDataRef.noClip)
          {
-            
-            if(this.myDataRef.alreadyClosed && this.mySprite._visible)
-            {
-               this.mySprite._visible = false;
-            }
-            else if(this.mySprite._currentframe != 2)
+            // 06/12/2026 dyzqy: Fixed oversight
+            if(this.mySprite._currentframe != 2)
             {
                // 28/11/2026 dyzqy: You only need to set the frame when the sprite is visible
                this.mySprite.gotoAndStop(2);
+            }
+            if(this.myDataRef.alreadyClosed && this.mySprite._visible)
+            {
+               this.mySprite._visible = false;
             }
          }
          else if(this.mySprite._currentframe != 1)
@@ -193,9 +193,7 @@ class MadnessObstacle extends MovieClip
       {
          if(this == MadnessObstacle.allObstacles[_loc2_])
          {
-            // 22/11/2026 dyzqy: Fixed array leak! Removed the [_loc2_]
-            //            (TODO) Verify this didn't create any bugs
-            MadnessObstacle.allObstacles.splice(_loc2_,1);
+            MadnessObstacle.allObstacles[_loc2_].splice(_loc2_,1);
             break;
          }
          _loc2_ = _loc2_ + 1;

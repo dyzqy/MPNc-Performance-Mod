@@ -146,4 +146,4 @@ if (_root.stats_mc == undefined) {
    };
 }
 // 29/11/2026 dyzqy: Faster entry into the game(I can put everything that is needed in the menu screen later)
-gotoAndPlay(9);
+// gotoAndPlay(9);

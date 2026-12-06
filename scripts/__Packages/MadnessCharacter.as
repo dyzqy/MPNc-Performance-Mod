@@ -317,6 +317,8 @@ class MadnessCharacter extends MovieClip
       }
    }
    var lastTargetFrame:String = undefined;
+   var lastOrientation:Boolean;
+   var lastOppositeFacing:Boolean;
    function tick()
    {
       if(this._parent.paused)
@@ -985,11 +987,14 @@ class MadnessCharacter extends MovieClip
       {
          this.lastTargetFrame = targetFrame;
          this.gotoAndStop(targetFrame);
-         // 04/11/2026 dyzqy: Only when changing the frame do we need to set the frames of all other things
-         //            (TODO) Fix the bug it causes, which is some skins are broken if they have a "start level" animation. 
+         // 04/11/2026 dyzqy: Only when changing the frame do we need to set the frames of all other things 
          MadnessCharacter.adjustSprite(this);   
       }
-      MadnessCharacter.adjustSpriteUpdate(this);
+      else
+      {
+         // 05/12/2026 dyzqy: separated handling of sprites that need to be ran every single frame, occasionally, and only when needed
+         MadnessCharacter.adjustSpriteUpdate(this);
+      }
 
       this.aimFlashTimer = this.aimFlashTimer + 1;
       if(this.aimFlashTimer <= 5)
@@ -3861,7 +3866,7 @@ class MadnessCharacter extends MovieClip
          var _loc19_ = 75;
          var _loc5_ = undefined;
          
-         // 25/11/2026 dyzqy: Check for the available characters beforehand.
+         // 25/11/2026 dyzqy: Check for the available characters beforehand. Skip ones behind you, in your faction, and some other conditions?
          var candidates = []; 
          var i = 0;
          while(i < MadnessCharacter.allRosters.length)
@@ -3892,6 +3897,16 @@ class MadnessCharacter extends MovieClip
                }
             }
             i++;
+         }
+         // 05/12/2026 dyzqy: Closer enemies are most likely to be first hit..?
+         //                   This MIGHT be reducing hit RNG?
+         if(this.isFacingRight)
+         {
+            candidates.sortOn("_x", Array.NUMERIC);
+         }
+         else
+         {
+            candidates.sortOn("_x", Array.NUMERIC | Array.DESCENDING);
          }
 
          while(!_loc6_ && this.targetX < this._x + _loc22_ && this.targetX > this._x - _loc22_ && this.targetY < this._y + _loc21_ && this.targetY > - _loc21_)
@@ -4607,24 +4622,67 @@ class MadnessCharacter extends MovieClip
    var handTypeFrame:Number;
    var lastHeadType:String;
    var lastBodyType:String;
+   var lastHatType:String;
+   var lastShirtType:String;
+   var lastMouthType:String;
+   var lastBackupType:String;
+   var lastBackupWeapon;
+   var lastMaskFrame:String;
+   var lastMeleeWeapon;
+   var lastPartNoneBack:String;
+   var lastPartNoneFront:String;
+   var lastPartShootBack:String;
+   var lastPartShootFront:String;
    var handSpriteFrame:Number;
    var handOpenFrame:Number;
+   var handBackOpenFrame:Number;
+   var handFrontOpenFrame:Number;
    var hatTypeFrame:Number;
    var shirtTypeFrame:Number;
    var mouthTypeFrame:Number;
-   static function adjustSprite(inChar)
+   var lastInteractTarget;
+   var lastWeapon:Number;
+   var lastIsFacingRight:Boolean;
+   var lastFacingOpposite:Boolean;
+   var lastIsReloading:Boolean;
+   var lastBlocking:Boolean;
+   var lastStatus:String;
+   var lastIsAimingOrFiring:Boolean;
+   var lastHeadDamage:Number;
+   var lastHeadSpray:Number;
+   var lastBodyDamage:Number;
+   var lastBodySpray:Number;
+   var lastHat:Number;
+   var lastMask:Number;
+   var lastMouth:Number;
+   var lastShirt:Number;
+   var lastHatIntegrity:Number;
+   var lastShirtIntegrity:Number;
+   // 05/12/2026 dyzqy: MASSIVE work right here. Separated the functions cleanly, and running only what needs to be ran.
+   //                   Fixes MANY of the problems caused by previous changes, and improves performance significantly!
+   static function updateCometics(inChar, headCache, bodyCache)
    {
-      // 27/11/2026 dyzqy: TODO: Guarding unnecessary creation of objects if it isn't needed.
-      MadnessCharacter.makeSpritePart(inChar,inChar.mySprite.myHead,"Parts - Head");
-      MadnessCharacter.makeSpritePart(inChar,inChar.mySprite.myBody,"Parts - Body");
-      
+      // 05/12/2026 dyzqy: Only create head/body parts if myPart isn't already attached.
+      if(inChar.mySprite.myHead.myPart == undefined)
+      {
+         MadnessCharacter.makeSpritePart(inChar,inChar.mySprite.myHead,"Parts - Head");
+      }
+      if(inChar.mySprite.myBody.myPart == undefined)
+      {
+         MadnessCharacter.makeSpritePart(inChar,inChar.mySprite.myBody,"Parts - Body");
+      }
+
       // 21/11/2026 dyzqy: Caching sprites paths because AVM1 doesn't know how to do it and calculates it every single time.
-      var headCache = inChar.mySprite.myHead.myPart;
-      var bodyCache = inChar.mySprite.myBody.myPart;
+      if(headCache == undefined)
+      {
+         headCache = inChar.mySprite.myHead.myPart;
+      }
+      if(bodyCache == undefined)
+      {
+         bodyCache = inChar.mySprite.myBody.myPart;
+      }
 
       // 23/11/2026 dyzqy: Commented out nextFrame, replaced them with just one gotoAndStop
-      var headExtraFrame:Boolean = !inChar.isFacingRight && !inChar.facingOpposite || inChar.isFacingRight && inChar.facingOpposite;
-      var bodyExtraFrame:Boolean = !inChar.isFacingRight || inChar.isFacingRight && inChar.myDataRef.myWeapons[inChar.myWeapon].twoHand && (inChar.myAimX <= inChar._x && inChar.isFacingRight || inChar.myAimX >= inChar._x && !inChar.isFacingRight) && inChar.reloadTimer == -1;
       // var finalValue:Number = inChar.headBaseFrame + Number(headExtraFrame);
 
       if(headCache != undefined && inChar.myDataRef.headType != undefined)
@@ -4634,22 +4692,10 @@ class MadnessCharacter extends MovieClip
             headCache.gotoAndStop(inChar.myDataRef.headType);
             if(headCache._currentframe != undefined)
             {
+               // 24/11/2026 dyzqy: Fixed the bug where facing right would have the wrong skins
+               //                   And also the bugs where entering a room/space won't have your skins equipped
                inChar.headBaseFrame = headCache._currentframe;
                inChar.lastHeadType = inChar.myDataRef.headType;
-               if(headExtraFrame)
-               {
-                  headCache.nextFrame();
-               }
-            }
-         }
-         else
-         {
-            // 24/11/2026 dyzqy: Fixed the bug where facing right would have the wrong skins
-            //                   And also the bugs where entering a room/space won't have your skins equipped
-            var targetHead:Number = inChar.headBaseFrame + (headExtraFrame ? 1 : 0);
-            if(headCache._currentframe != targetHead)
-            {
-               headCache.gotoAndStop(targetHead);
             }
          }
       }
@@ -4663,18 +4709,6 @@ class MadnessCharacter extends MovieClip
             {
                inChar.bodyBaseFrame = bodyCache._currentframe;
                inChar.lastBodyType = inChar.myDataRef.bodyType;
-               if(bodyExtraFrame)
-               {
-                  bodyCache.nextFrame();
-               }
-            }
-         }
-         else
-         {
-            var targetBody:Number = inChar.bodyBaseFrame + (bodyExtraFrame ? 1 : 0);
-            if(bodyCache._currentframe != targetBody)
-            {
-               bodyCache.gotoAndStop(targetBody);
             }
          }
       }
@@ -4691,11 +4725,15 @@ class MadnessCharacter extends MovieClip
       // 24/11/2026 dyzqy: There is also no need to be running it every single frame, only when it changes!
       var targetFrame:Number = 1 + inChar.headDamage * 5 + inChar.headSpray;
       if(headCache.headSprite._currentframe != targetFrame)
+      {
          headCache.headSprite.gotoAndStop(targetFrame);
-      
+      }
+
       targetFrame = 1 + inChar.bodyDamage * 5 + inChar.bodySpray;
       if(bodyCache.bodySprite._currentframe != targetFrame)
+      {
          bodyCache.bodySprite.gotoAndStop(targetFrame);
+      }
       // var _loc4_ = 0;
       // while(_loc4_ < inChar.headSpray)
       // {
@@ -4734,27 +4772,155 @@ class MadnessCharacter extends MovieClip
       {
          _loc9_ = 99;
       }
-      if(inChar.myDataRef.myWeapons[_loc9_] == undefined)
+      var backupWeapon = inChar.myDataRef.myWeapons[_loc9_];
+      if(backupWeapon == undefined)
       {
-         bodyCache.myBackup._visible = false;
+         if(bodyCache.myBackup._visible)
+         {
+            bodyCache.myBackup._visible = false;
+         }
+         inChar.lastBackupType = undefined;
+         inChar.lastBackupWeapon = undefined;
          // 24/11/2026 dyzqy: If the object is not visible, there is no need to update it!
          // bodyCache.myBackup.gotoAndStop("none");
       }
-      else// if(!bodyCache.myBackup._visible || inChar.lastBackupType != _loc10_.myType)
+      else
       {
+         // if(!bodyCache.myBackup._visible || inChar.lastBackupType != _loc10_.myType)
          // 24/11/2026 dyzqy: Just moved the lines a bit.
          // 24/11/2026 dyzqy: If it isn't visible, then it hasn't been set, if it is visible it has been set, no need to do so again!
-         bodyCache.myBackup.gotoAndStop(inChar.myDataRef.myWeapons[_loc9_].myType);
-         bodyCache.myBackup.myGun = inChar.myDataRef.myWeapons[_loc9_];
+         // 05/12/2026 dyzqy: Guard backup gotoAndStop and setItemSprite so they don't re-run when taking blood spray.
+         if(!bodyCache.myBackup._visible || inChar.lastBackupType != backupWeapon.myType)
+         {
+            bodyCache.myBackup.gotoAndStop(backupWeapon.myType);
+            inChar.lastBackupType = backupWeapon.myType;
+         }
+         if(inChar.lastBackupWeapon != backupWeapon)
+         {
+            bodyCache.myBackup.myGun = backupWeapon;
+            ItemGenerator.setItemSprite(bodyCache.myBackup.mySprite,backupWeapon);
+            inChar.lastBackupWeapon = backupWeapon;
+         }
          bodyCache.myBackup._visible = true;
       }
 
+      var hatObj = inChar.myDataRef.myHat[inChar.myHat];
+      if(inChar.headDamage > 3 || hatObj == undefined)
+      {
+         headCache.myHat._visible = false;
+         headCache.myHat2._visible = false;
+      }
+      else
+      {
+         headCache.myHat._visible = true;
+         headCache.myHat2._visible = true;
+         // 29/11/2026 dyzqy: Implemented this at the end of the function
+         // headCache.myHat.gotoAndStop(inChar.myDataRef.myHat[inChar.myHat].myType);
+         // headCache.myHat2.gotoAndStop(inChar.myDataRef.myHat[inChar.myHat].myType);
+         // headCache.myHat.inHat.gotoAndStop(Math.ceil(inChar.myDataRef.myHat[inChar.myHat].myIntegrity));
+         // headCache.myHat2.inHat.gotoAndStop(Math.ceil(inChar.myDataRef.myHat[inChar.myHat].myIntegrity));
+         if(inChar.lastHatType != hatObj.myType || inChar.hatTypeFrame == undefined)
+         {
+            headCache.myHat.gotoAndStop(hatObj.myType);
+            headCache.myHat2.gotoAndStop(hatObj.myType);
+            inChar.hatTypeFrame = headCache.myHat._currentframe;
+            inChar.lastHatType = hatObj.myType;
+         }
+         else
+         {
+            if(headCache.myHat._currentframe != inChar.hatTypeFrame)
+            {
+               headCache.myHat.gotoAndStop(inChar.hatTypeFrame);
+            }
+            if(headCache.myHat2._currentframe != inChar.hatTypeFrame)
+            {
+               headCache.myHat2.gotoAndStop(inChar.hatTypeFrame);
+            }
+         }
+         var hatIntegrity:Number = Math.ceil(hatObj.myIntegrity);
+         if(headCache.myHat.inHat._currentframe != hatIntegrity)
+         {
+            headCache.myHat.inHat.gotoAndStop(hatIntegrity);
+         }
+         if(headCache.myHat2.inHat._currentframe != hatIntegrity)
+         {
+            headCache.myHat2.inHat.gotoAndStop(hatIntegrity);
+         }
+      }
+
+      if(inChar.headDamage > 3 || inChar.myDataRef.myMask[inChar.myMask] == undefined)
+      {
+         headCache.myMask._visible = false;
+         inChar.lastMaskFrame = undefined;
+      }
+      else
+      {
+         headCache.myMask._visible = true;
+         // 05/12/2026 dyzqy: Moved out sections that need updates when changed facing direction
+      }
+
+      var mouthObj = inChar.myDataRef.myMouth[inChar.myMouth];
+      if(inChar.headDamage > 3 || mouthObj == undefined)
+      {
+         headCache.myMouth._visible = false;
+      }
+      else
+      {
+         headCache.myMouth._visible = true;
+         // 29/11/2026 dyzqy: Implemented this at the end of the function
+         // headCache.myMouth.gotoAndStop(inChar.myDataRef.myMouth[inChar.myMouth].myType);
+         if(inChar.lastMouthType != mouthObj.myType || inChar.mouthTypeFrame == undefined)
+         {
+            headCache.myMouth.gotoAndStop(mouthObj.myType);
+            inChar.mouthTypeFrame = headCache.myMouth._currentframe;
+            inChar.lastMouthType = mouthObj.myType;
+         }
+         else if(headCache.myMouth._currentframe != inChar.mouthTypeFrame)
+         {
+            headCache.myMouth.gotoAndStop(inChar.mouthTypeFrame);
+         }
+      }
+
+      var shirtObj = inChar.myDataRef.myShirt[inChar.myShirt];
+      if(shirtObj == undefined)
+      {
+         bodyCache.myShirt._visible = false;
+      }
+      else
+      {
+         bodyCache.myShirt._visible = true;
+         // 29/11/2026 dyzqy: Implemented this at the end of the function
+         // bodyCache.myShirt.gotoAndStop(inChar.myDataRef.myShirt[inChar.myShirt].myType);
+         // bodyCache.myShirt.inShirt.gotoAndStop(Math.ceil(inChar.myDataRef.myShirt[inChar.myShirt].myIntegrity));
+         if(inChar.lastShirtType != shirtObj.myType || inChar.shirtTypeFrame == undefined)
+         {
+            bodyCache.myShirt.gotoAndStop(shirtObj.myType);
+            inChar.shirtTypeFrame = bodyCache.myShirt._currentframe;
+            inChar.lastShirtType = shirtObj.myType;
+         }
+         else if(bodyCache.myShirt._currentframe != inChar.shirtTypeFrame)
+         {
+            bodyCache.myShirt.gotoAndStop(inChar.shirtTypeFrame);
+         }
+         var shirtIntegrity:Number = Math.ceil(shirtObj.myIntegrity);
+         if(bodyCache.myShirt.inShirt._currentframe != shirtIntegrity)
+         {
+            bodyCache.myShirt.inShirt.gotoAndStop(shirtIntegrity);
+         }
+      }
+   }
+
+   static function updateWeaponParts(inChar, handNoneFrontCache, handShootFrontCache, handNoneBackCache, handShootBackCache)
+   {
       // 21/11/2026 dyzqy: Caching sprites...
       // 28/11/2026 dyzqy: Forgot to set them BEFORE checking... oopsie daisy :))
-      var handNoneFrontCache = inChar.mySprite.handNone_front;
-      var handShootFrontCache = inChar.mySprite.handShoot_front;
-      var handNoneBackCache = inChar.mySprite.handNone_back;
-      var handShootBackCache = inChar.mySprite.handShoot_back;
+      if(handNoneFrontCache == undefined)
+      {
+         handNoneFrontCache = inChar.mySprite.handNone_front;
+         handShootFrontCache = inChar.mySprite.handShoot_front;
+         handNoneBackCache = inChar.mySprite.handNone_back;
+         handShootBackCache = inChar.mySprite.handShoot_back;
+      }
 
       // 27/11/2026 dyzqy: Guarding unnecessary creation of objects if it isn't needed.
       if(handNoneBackCache.myHandSprite == undefined)
@@ -4763,27 +4929,112 @@ class MadnessCharacter extends MovieClip
          MadnessCharacter.makeSpritePart(inChar,handNoneFrontCache,"character_hand");
          MadnessCharacter.makeSpritePart(inChar,handShootBackCache,"character_hand");
          MadnessCharacter.makeSpritePart(inChar,handShootFrontCache,"character_hand");
+         inChar.lastPartNoneBack = undefined;
+         inChar.lastPartNoneFront = undefined;
+         inChar.lastPartShootBack = undefined;
+         inChar.lastPartShootFront = undefined;
       }
 
       handNoneBackCache.myHand._visible = false;
       handShootBackCache.myHand._visible = false;
       handNoneFrontCache.myHand._visible = false;
       handShootFrontCache.myHand._visible = false;
+
+      // 05/12/2026 dyzqy: Save the sprite you want to attach/detach instead of having multiple instructions done every frame!
       var _loc2_ = inChar.myDataRef.myWeapons[inChar.myWeapon];
-      if(_loc2_ == undefined)
+      var partNoneBack:String = "remove";
+      var partNoneFront:String = "remove";
+      var partShootBack:String = "remove";
+      var partShootFront:String = "remove";
+
+      if(_loc2_ != undefined)
       {
-         MadnessCharacter.makeSpritePart(inChar,handNoneBackCache,"remove");
-         MadnessCharacter.makeSpritePart(inChar,handNoneFrontCache,"remove");
-         MadnessCharacter.makeSpritePart(inChar,handShootBackCache,"remove");
-         MadnessCharacter.makeSpritePart(inChar,handShootFrontCache,"remove");
+         if(_loc2_.melee)
+         {
+            if(inChar.blocking)
+            {
+               partNoneFront = _loc2_.myTag + " - Block";
+               partNoneBack = inChar.lastPartNoneBack;
+               partShootBack = inChar.lastPartShootBack;
+               partShootFront = inChar.lastPartShootFront;
+            }
+            else if(!inChar.isFacingRight && !inChar.facingOpposite || inChar.isFacingRight && inChar.facingOpposite)
+            {
+               partNoneBack = _loc2_.myTag + " - L";
+               partShootBack = _loc2_.myTag + " - L";
+            }
+            else if(inChar.isFacingRight && !inChar.facingOpposite || !inChar.isFacingRight && inChar.facingOpposite)
+            {
+               partNoneFront = _loc2_.myTag + " - R";
+               partShootFront = _loc2_.myTag + " - R";
+            }
+         }
+         else
+         {
+            if(!inChar.isFacingRight && !inChar.facingOpposite || inChar.isFacingRight && inChar.facingOpposite)
+            {
+               if(inChar.reloadTimer == -1)
+               {
+                  partNoneBack = _loc2_.myTag + " - Fire L";
+                  partShootBack = _loc2_.myTag + " - Fire L";
+               }
+               else
+               {
+                  partNoneBack = _loc2_.myTag + " - Reload L";
+                  partShootBack = _loc2_.myTag + " - Reload L";
+               }
+            }
+            if(inChar.isFacingRight && !inChar.facingOpposite || !inChar.isFacingRight && inChar.facingOpposite)
+            {
+               if(inChar.reloadTimer == -1)
+               {
+                  partNoneFront = _loc2_.myTag + " - Fire R";
+                  partShootFront = _loc2_.myTag + " - Fire R";
+               }
+               else
+               {
+                  partNoneFront = _loc2_.myTag + " - Reload R";
+                  partShootFront = _loc2_.myTag + " - Reload R";
+               }
+            }
+         }
       }
-      else if(_loc2_.melee)
+
+      var swappedAnyPart:Boolean = false;
+      if(inChar.lastPartNoneBack != partNoneBack)
+      {
+         MadnessCharacter.makeSpritePart(inChar,handNoneBackCache,partNoneBack);
+         inChar.lastPartNoneBack = partNoneBack;
+         swappedAnyPart = true;
+      }
+      if(inChar.lastPartNoneFront != partNoneFront)
+      {
+         MadnessCharacter.makeSpritePart(inChar,handNoneFrontCache,partNoneFront);
+         inChar.lastPartNoneFront = partNoneFront;
+         swappedAnyPart = true;
+      }
+      if(inChar.lastPartShootBack != partShootBack)
+      {
+         MadnessCharacter.makeSpritePart(inChar,handShootBackCache,partShootBack);
+         inChar.lastPartShootBack = partShootBack;
+         swappedAnyPart = true;
+      }
+      if(inChar.lastPartShootFront != partShootFront)
+      {
+         MadnessCharacter.makeSpritePart(inChar,handShootFrontCache,partShootFront);
+         inChar.lastPartShootFront = partShootFront;
+         swappedAnyPart = true;
+      }
+
+      if(_loc2_ != undefined && _loc2_.melee)
       {
          if(inChar.blocking)
          {
             if(handNoneFrontCache.myGun.myID.substr(0,13) != "Melee - Block")
             {
                MadnessCharacter.makeSpritePart(inChar,handNoneFrontCache,_loc2_.myTag + " - Block");
+               inChar.lastPartNoneFront = _loc2_.myTag + " - Block";
+               swappedAnyPart = true;
             }
             // 24/11/2026 dyzqy: No need to change frames if already on the desired frames!
             if(handNoneFrontCache.myGun._currentframe != inChar.actionTimer)
@@ -4797,10 +5048,6 @@ class MadnessCharacter extends MovieClip
          }
          else if(!inChar.isFacingRight && !inChar.facingOpposite || inChar.isFacingRight && inChar.facingOpposite)
          {
-            MadnessCharacter.makeSpritePart(inChar,handNoneBackCache,_loc2_.myTag + " - L");
-            MadnessCharacter.makeSpritePart(inChar,handNoneFrontCache,"remove");
-            MadnessCharacter.makeSpritePart(inChar,handShootBackCache,_loc2_.myTag + " - L");
-            MadnessCharacter.makeSpritePart(inChar,handShootFrontCache,"remove");
             // 24/11/2026 dyzqy: No need to change frames if already on the desired frames!
             if(handNoneBackCache.myGun.myMelee._currentframe != _loc2_.myType)
             {
@@ -4812,10 +5059,6 @@ class MadnessCharacter extends MovieClip
          }
          else if(inChar.isFacingRight && !inChar.facingOpposite || !inChar.isFacingRight && inChar.facingOpposite)
          {
-            MadnessCharacter.makeSpritePart(inChar,handNoneFrontCache,_loc2_.myTag + " - R");
-            MadnessCharacter.makeSpritePart(inChar,handNoneBackCache,"remove");
-            MadnessCharacter.makeSpritePart(inChar,handShootFrontCache,_loc2_.myTag + " - R");
-            MadnessCharacter.makeSpritePart(inChar,handShootBackCache,"remove");
             // 24/11/2026 dyzqy: No need to change frames if already on the desired frames!
             if(handNoneFrontCache.myGun.myMelee._currentframe != _loc2_.myType)
             {
@@ -4825,44 +5068,295 @@ class MadnessCharacter extends MovieClip
          }
          // 22/11/2026 dyzqy: Moved this here so it is only ran when needed(aka when equipping a melee weapon)
          //                   Tested, seems to be working fine :|>
-         ItemGenerator.setItemSprite(handNoneFrontCache.myGun.myMelee.mySprite,_loc2_);
-         ItemGenerator.setItemSprite(handNoneBackCache.myGun.myMelee.mySprite,_loc2_);
-         ItemGenerator.setItemSprite(handShootFrontCache.myGun.myMelee.mySprite,_loc2_);
-         ItemGenerator.setItemSprite(handShootBackCache.myGun.myMelee.mySprite,_loc2_);
+         if(swappedAnyPart || inChar.lastMeleeWeapon != _loc2_)
+         {
+            ItemGenerator.setItemSprite(handNoneFrontCache.myGun.myMelee.mySprite,_loc2_);
+            ItemGenerator.setItemSprite(handNoneBackCache.myGun.myMelee.mySprite,_loc2_);
+            ItemGenerator.setItemSprite(handShootFrontCache.myGun.myMelee.mySprite,_loc2_);
+            ItemGenerator.setItemSprite(handShootBackCache.myGun.myMelee.mySprite,_loc2_);
+            inChar.lastMeleeWeapon = _loc2_;
+         }
       }
       else
       {
-         if(!inChar.isFacingRight && !inChar.facingOpposite || inChar.isFacingRight && inChar.facingOpposite)
+         inChar.lastMeleeWeapon = undefined;
+      }
+
+      return swappedAnyPart;
+   }
+
+   // 05/12/2026 dyzqy: For things that are side dependant, and need to run occasionally, rather than every frame or when absolutely needed.
+   static function updateFacing(inChar, headCache)
+   {
+      if(headCache == undefined)
+      {
+         headCache = inChar.mySprite.myHead.myPart;
+      }
+      var headExtraFrame:Boolean = !inChar.isFacingRight && !inChar.facingOpposite || inChar.isFacingRight && inChar.facingOpposite;
+
+      if(headCache != undefined && inChar.headBaseFrame != undefined)
+      {
+         var targetHead:Number = inChar.headBaseFrame + (headExtraFrame ? 1 : 0);
+         if(headCache._currentframe != targetHead)
          {
-            if(inChar.reloadTimer == -1)
-            {
-               MadnessCharacter.makeSpritePart(inChar,handNoneBackCache,_loc2_.myTag + " - Fire L");
-               MadnessCharacter.makeSpritePart(inChar,handShootBackCache,_loc2_.myTag + " - Fire L");
-            }
-            else
-            {
-               MadnessCharacter.makeSpritePart(inChar,handNoneBackCache,_loc2_.myTag + " - Reload L");
-               MadnessCharacter.makeSpritePart(inChar,handShootBackCache,_loc2_.myTag + " - Reload L");
-            }
-            MadnessCharacter.makeSpritePart(inChar,handNoneFrontCache,"remove");
-            MadnessCharacter.makeSpritePart(inChar,handShootFrontCache,"remove");
-         }
-         if(inChar.isFacingRight && !inChar.facingOpposite || !inChar.isFacingRight && inChar.facingOpposite)
-         {
-            if(inChar.reloadTimer == -1)
-            {
-               MadnessCharacter.makeSpritePart(inChar,handNoneFrontCache,_loc2_.myTag + " - Fire R");
-               MadnessCharacter.makeSpritePart(inChar,handShootFrontCache,_loc2_.myTag + " - Fire R");
-            }
-            else
-            {
-               MadnessCharacter.makeSpritePart(inChar,handNoneFrontCache,_loc2_.myTag + " - Reload R");
-               MadnessCharacter.makeSpritePart(inChar,handShootFrontCache,_loc2_.myTag + " - Reload R");
-            }
-            MadnessCharacter.makeSpritePart(inChar,handNoneBackCache,"remove");
-            MadnessCharacter.makeSpritePart(inChar,handShootBackCache,"remove");
+            headCache.gotoAndStop(targetHead);
          }
       }
+
+      // 05/12/2026 dyzqy: Moved out sections that need updates when changed facing direction
+      if(headCache.myMask._visible)
+      {
+         var maskObj = inChar.myDataRef.myMask[inChar.myMask];
+         if(maskObj != undefined)
+         {
+            var targetMaskFrame:String = maskObj.myType;
+            if(maskObj.flipMe)
+            {
+               if(inChar.isFacingRight)
+               {
+                  targetMaskFrame += "_R";
+               }
+               else
+               {
+                  targetMaskFrame += "_L";
+               }
+            }
+            if(inChar.lastMaskFrame != targetMaskFrame)
+            {
+               headCache.myMask.gotoAndStop(targetMaskFrame);
+               inChar.lastMaskFrame = targetMaskFrame;
+            }
+         }
+      }
+
+      if(inChar.lastInteractTarget != inChar.interactTarget)
+      {
+         inChar.hisHeadBaseFrame = undefined;
+         inChar.hisBodyBaseFrame = undefined;
+         inChar.lastInteractTarget = inChar.interactTarget;
+      }
+
+      if(inChar.interactTarget != undefined)
+      {
+         // 23/11/2026 dyzqy: Adding the condition as a value(true booleans are 1)
+         //                   Better than nextFrame()!
+         // 24/11/2026 dyzqy: The usual checks before going and stopping :)
+         // 05/12/2026 dyzqy: Moved out sections that need updates when changed facing direction
+         if(inChar.hisHeadBaseFrame == undefined || inChar.hisBodyBaseFrame == undefined)
+         {
+            inChar.mySprite.hisHead.gotoAndStop(inChar.interactTarget.myDataRef.myCharacter);
+            inChar.hisHeadBaseFrame = inChar.mySprite.hisHead._currentframe;
+            inChar.mySprite.hisBody.gotoAndStop(inChar.interactTarget.myDataRef.myCharacter);
+            inChar.hisBodyBaseFrame = inChar.mySprite.hisBody._currentframe;
+
+            if(inChar.mySprite.flipPartner && inChar.isFacingRight)
+            {
+               inChar.mySprite.hisHead.nextFrame();
+               inChar.mySprite.hisBody.nextFrame();
+            }
+         }
+         else
+         {
+            var finalFrame:Number = inChar.hisHeadBaseFrame + Number(inChar.mySprite.flipPartner && inChar.isFacingRight);
+            if(finalFrame != inChar.mySprite.hisHead._currentframe)
+            {
+               inChar.mySprite.hisHead.gotoAndStop(finalFrame);
+            }
+            finalFrame = inChar.hisBodyBaseFrame + Number(inChar.mySprite.flipPartner && inChar.isFacingRight);
+            if(finalFrame != inChar.mySprite.hisBody._currentframe)
+            {
+               inChar.mySprite.hisBody.gotoAndStop(finalFrame);
+            }
+         }
+      }
+   }
+
+   static function updateHandVisibility(inChar, handNoneFrontCache, handShootFrontCache, handNoneBackCache, handShootBackCache)
+   {
+      var _loc2_ = inChar.myDataRef.myWeapons[inChar.myWeapon];
+      if(handNoneFrontCache == undefined)
+      {
+         handNoneFrontCache = inChar.mySprite.handNone_front;
+         handShootFrontCache = inChar.mySprite.handShoot_front;
+         handNoneBackCache = inChar.mySprite.handNone_back;
+         handShootBackCache = inChar.mySprite.handShoot_back;
+      }
+
+      if(!inChar.blocking)
+      {
+         if(inChar.myStatus.substr(0,7) == "unarmed" || inChar.myStatus.substr(0,5) == "melee" || inChar.myStatus.substr(0,7) == "execute" || inChar.myStatus == "swap" || inChar.myStatus == "startup" || inChar.myStatus == "pickup" || inChar.myStatus == "magic" || inChar.myStatus.substr(-6,5) == "parry" || inChar.myStatus.substr(0,4) == "stun")
+         {
+            if(inChar.isFacingRight)
+            {
+               handNoneFrontCache._visible = false;
+               handShootFrontCache._visible = true;
+               handNoneBackCache._visible = true;
+               handShootBackCache._visible = false;
+            }
+            if(!inChar.isFacingRight)
+            {
+               handNoneFrontCache._visible = true;
+               handShootFrontCache._visible = false;
+               handNoneBackCache._visible = false;
+               handShootBackCache._visible = true;
+            }
+         }
+         else if(_loc2_ != undefined && inChar.reloadTimer > -1)
+         {
+            if(inChar.isFacingRight)
+            {
+               handNoneFrontCache._visible = false;
+               handShootFrontCache._visible = true;
+               handNoneBackCache._visible = true;
+               handShootBackCache._visible = false;
+            }
+            if(!inChar.isFacingRight)
+            {
+               handNoneFrontCache._visible = true;
+               handShootFrontCache._visible = false;
+               handNoneBackCache._visible = false;
+               handShootBackCache._visible = true;
+            }
+         }
+         else if(inChar.aimTimer > -1 || _loc2_ != undefined && inChar.rofTimer < _loc2_.myROF + inChar.shootWaitBuffer && (inChar.myStatus == "incap" || inChar.myStatus == "cover" || inChar.myStatus == "idle" || inChar.myStatus == "run" || inChar.myStatus == "backtrack" || inChar.myStatus == "dash" || inChar.myStatus == "tactics"))
+         {
+            if(inChar.isFacingRight && !inChar.facingOpposite || !inChar.isFacingRight && inChar.facingOpposite)
+            {
+               handNoneFrontCache._visible = false;
+               handShootFrontCache._visible = true;
+               handNoneBackCache._visible = true;
+               handShootBackCache._visible = false;
+            }
+            if(!inChar.isFacingRight && !inChar.facingOpposite || inChar.isFacingRight && inChar.facingOpposite)
+            {
+               handNoneFrontCache._visible = true;
+               handShootFrontCache._visible = false;
+               handNoneBackCache._visible = false;
+               handShootBackCache._visible = true;
+            }
+         }
+         else
+         {
+            handNoneBackCache._visible = true;
+            handShootBackCache._visible = false;
+            handNoneFrontCache._visible = true;
+            handShootFrontCache._visible = false;
+            if(_loc2_ != undefined)
+            {
+               // 24/11/2026 dyzqy: Check if you even need to set it before setting it.
+               if(handNoneBackCache.myGun._currentframe != 1 && (!inChar.isFacingRight && !inChar.facingOpposite || inChar.isFacingRight && inChar.facingOpposite))
+               {
+                  handNoneBackCache.myGun.gotoAndStop(1);
+               }
+               else if(handNoneFrontCache.myGun._currentframe != 1)
+               {
+                  handNoneFrontCache.myGun.gotoAndStop(1);
+               }
+            }
+         }
+
+         if(_loc2_.twoHand && !inChar.myDataRef.amZombie && !inChar.myDataRef.amAbom)
+         {
+            if(!inChar.isFacingRight && !inChar.facingOpposite || inChar.isFacingRight && inChar.facingOpposite)
+            {
+               handShootFrontCache._visible = false;
+               handNoneFrontCache._visible = false;
+            }
+            if(inChar.isFacingRight && !inChar.facingOpposite || !inChar.isFacingRight && inChar.facingOpposite)
+            {
+               handShootBackCache._visible = false;
+               handNoneBackCache._visible = false;
+            }
+         }
+         else
+         {
+            handNoneFrontCache.myGun.myHand2._visible = false;
+            handShootFrontCache.myGun.myHand2._visible = false;
+            handNoneBackCache.myGun.myHand2._visible = false;
+            handShootBackCache.myGun.myHand2._visible = false;
+            inChar.mySprite.myHand.myGun.myHand2._visible = false;
+            inChar.mySprite.myHand2.myGun.myHand2._visible = false;
+         }
+      }
+      else
+      {
+         handNoneFrontCache._visible = true;
+         handShootFrontCache._visible = false;
+         handNoneBackCache._visible = false;
+         handShootBackCache._visible = false;
+      }
+
+      // 04/12/2026 dyzqy: Moved out sections that need updates every single frame to its own function
+      if(inChar.myDataRef.noHands)
+      {
+         handShootFrontCache._visible = handShootBackCache._visible = false;
+         handNoneFrontCache._visible = handNoneBackCache._visible = false;
+         inChar.mySprite.myHand._visible = inChar.mySprite.myHand2._visible = false;
+      }
+      else if(!(handShootFrontCache == undefined && handShootBackCache == undefined && handNoneFrontCache == undefined && handNoneBackCache == undefined))
+      {
+         if(inChar.mySprite.myHand != undefined)
+         {
+            if(handShootFrontCache._visible)
+            {
+               handShootFrontCache.myGun.myHand._visible = false;
+               handShootFrontCache.myGun.myHand2._visible = false;
+               inChar.mySprite.myHand._visible = true;
+               handNoneBackCache._visible = true;
+               inChar.mySprite.myHand2._visible = false;
+            }
+            else if(handShootFrontCache == undefined && inChar.isFacingRight)
+            {
+               handNoneBackCache._visible = true;
+               inChar.mySprite.myHand2._visible = false;
+            }
+         }
+         else
+         {
+            handShootFrontCache.myGun.myHand._visible = true;
+            if(!inChar.myDataRef.amZombie && !inChar.myDataRef.amAbom)
+            {
+               handShootFrontCache.myGun.myHand2._visible = true;
+            }
+         }
+
+         if(inChar.mySprite.myHand2 != undefined)
+         {
+            if(handShootBackCache._visible)
+            {
+               handShootBackCache.myGun.myHand._visible = false;
+               handShootBackCache.myGun.myHand2._visible = false;
+               inChar.mySprite.myHand2._visible = true;
+               handNoneFrontCache._visible = true;
+               inChar.mySprite.myHand._visible = false;
+            }
+            else if(handShootBackCache == undefined && !inChar.isFacingRight)
+            {
+               handNoneFrontCache._visible = true;
+               inChar.mySprite.myHand._visible = false;
+            }
+         }
+         else
+         {
+            handShootBackCache.myGun.myHand._visible = true;
+            if(!inChar.myDataRef.amZombie && !inChar.myDataRef.amAbom)
+            {
+               handShootBackCache.myGun.myHand2._visible = true;
+            }
+         }
+      }
+   }
+
+   static function applyHandSkins(inChar, handNoneFrontCache, handShootFrontCache, handNoneBackCache, handShootBackCache)
+   {
+      if(handNoneFrontCache == undefined)
+      {
+         handNoneFrontCache = inChar.mySprite.handNone_front;
+         handShootFrontCache = inChar.mySprite.handShoot_front;
+         handNoneBackCache = inChar.mySprite.handNone_back;
+         handShootBackCache = inChar.mySprite.handShoot_back;
+      }
+
       // 29/11/2026 dyzqy: Setting this at the end of the function rather than here!
       // if(inChar.myDataRef.amZombie || inChar.myDataRef.amAbom)
       // {
@@ -4885,414 +5379,10 @@ class MadnessCharacter extends MovieClip
       // 24/11/2026 dyzqy: Removed the if statement, will come back to improve this later! 
       // 28/11/2026 dyzqy: Limited gotoAndStop() calls to only when they are needed
       //            (TODO) Check if the hand is visible before changing it
-      
-      if(inChar.blocking)
-      {
-         handNoneFrontCache._visible = true;
-         handShootFrontCache._visible = false;
-         handNoneBackCache._visible = false;
-         handShootBackCache._visible = false;
-      }
-      else if(inChar.myStatus.substr(0,7) == "unarmed" || inChar.myStatus.substr(0,5) == "melee" || inChar.myStatus.substr(0,7) == "execute" || inChar.myStatus == "swap" || inChar.myStatus == "startup" || inChar.myStatus == "pickup" || inChar.myStatus == "magic" || inChar.myStatus.substr(-6,5) == "parry" || inChar.myStatus.substr(0,4) == "stun")
-      {
-         if(inChar.isFacingRight)
-         {
-            handNoneFrontCache._visible = false;
-            handShootFrontCache._visible = true;
-            handNoneBackCache._visible = true;
-            handShootBackCache._visible = false;
-         }
-         if(!inChar.isFacingRight)
-         {
-            handNoneFrontCache._visible = true;
-            handShootFrontCache._visible = false;
-            handNoneBackCache._visible = false;
-            handShootBackCache._visible = true;
-         }
-      }
-      else if(_loc2_ != undefined && inChar.reloadTimer > -1)
-      {
-         if(inChar.isFacingRight)
-         {
-            handNoneFrontCache._visible = false;
-            handShootFrontCache._visible = true;
-            handNoneBackCache._visible = true;
-            handShootBackCache._visible = false;
-         }
-         if(!inChar.isFacingRight)
-         {
-            handNoneFrontCache._visible = true;
-            handShootFrontCache._visible = false;
-            handNoneBackCache._visible = false;
-            handShootBackCache._visible = true;
-         }
-         
-         // 23/11/2026 dyzqy: Caching the final value of the frame, rather than having multiple gotoAndStops/nextFrames, which are expensive operations
-         //                   Also trying to account for the total frames(may have to implement this to the previous change I've done as well?)
-         //                   Nevermind the last line, removed flawed stuff
-         //            (TODO) Verify this does not break anything related to "last frame"
-         // var handsFrame = Math.max(inChar.rofLastFrame, inChar.reloadTimer + 1); 
-
-         // 24/11/2026 dyzqy: Check if it is visible and if it isn't already on that frame before running it!
-         // 24/11/2026 dyzqy: AS2 frames are important since they contain the actions that reload, so can't skip the next frames.
-         //                   This fixed the reloading bug!
-         if(handShootBackCache._visible && handShootBackCache.myGun._currentframe != inChar.rofLastFrame)
-            handShootBackCache.myGun.gotoAndStop(inChar.rofLastFrame);
-            
-         if(handShootFrontCache._visible && handShootFrontCache.myGun._currentframe != inChar.rofLastFrame)
-            handShootFrontCache.myGun.gotoAndStop(inChar.rofLastFrame);
-         
-         _loc4_ = handShootBackCache.myGun._currentframe;
-         while(_loc4_ < inChar.reloadTimer + 1)
-         {
-            handShootBackCache.myGun.nextFrame();
-            _loc4_ = _loc4_ + 1;
-         }
-         handShootFrontCache.myGun.gotoAndStop(inChar.rofLastFrame);
-         _loc4_ = handShootFrontCache.myGun._currentframe;
-         while(_loc4_ < inChar.reloadTimer + 1)
-         {
-            handShootFrontCache.myGun.nextFrame();
-            _loc4_ = _loc4_ + 1;
-         }
-
-         if(handShootBackCache.myGun._currentframe != undefined)
-         {
-            inChar.rofLastFrame = handShootBackCache.myGun._currentframe;
-         }
-         else
-         {
-            inChar.rofLastFrame = handShootFrontCache.myGun._currentframe;
-         }
-         // if(inChar.reloadTimer + 1 > handShootBackCache.myGun._totalframes)
-         // {
-         //    handShootBackCache.myGun.gotoAndStop(handShootBackCache.myGun._totalframes);
-         // }
-         // if(inChar.reloadTimer + 1 > handShootFrontCache.myGun._totalframes)
-         // {
-         //    handShootFrontCache.myGun.gotoAndStop(handShootFrontCache.myGun._totalframes);
-         // }
-      }
-      else if(inChar.aimTimer > -1 || _loc2_ != undefined && inChar.rofTimer < _loc2_.myROF + inChar.shootWaitBuffer && (inChar.myStatus == "incap" || inChar.myStatus == "cover" || inChar.myStatus == "idle" || inChar.myStatus == "run" || inChar.myStatus == "backtrack" || inChar.myStatus == "dash" || inChar.myStatus == "tactics"))
-      {
-         if(inChar.isFacingRight && !inChar.facingOpposite || !inChar.isFacingRight && inChar.facingOpposite)
-         {
-            handNoneFrontCache._visible = false;
-            handShootFrontCache._visible = true;
-            handNoneBackCache._visible = true;
-            handShootBackCache._visible = false;
-         }
-         if(!inChar.isFacingRight && !inChar.facingOpposite || inChar.isFacingRight && inChar.facingOpposite)
-         {
-            handNoneFrontCache._visible = true;
-            handShootFrontCache._visible = false;
-            handNoneBackCache._visible = false;
-            handShootBackCache._visible = true;
-         }
-         
-         // 23/11/2026 dyzqy: Caching the final value of the frame, rather than having multiple gotoAndStops/nextFrames, which are expensive operations
-         //                   Also trying to account for the total frames(may have to implement this to the previous change I've done as well?)
-         //                   Nevermind the last line, removed flawed stuff
-         //            (TODO) Verify this does not break anything related to "last frame"
-         var handsFrame = Math.max(inChar.rofLastFrame, inChar.rofTimer + 1); 
-
-         // 24/11/2026 dyzqy: Check if it is visible and if it isn't already on that frame before running it!
-         if(handShootBackCache._visible && handShootBackCache.myGun._currentframe != handsFrame)
-            handShootBackCache.myGun.gotoAndStop(handsFrame);
-            
-         if(handShootFrontCache._visible && handShootFrontCache.myGun._currentframe != handsFrame)
-            handShootFrontCache.myGun.gotoAndStop(handsFrame);
-         // _loc4_ = handShootBackCache.myGun._currentframe;
-         // while(_loc4_ < inChar.rofTimer + 1)
-         // {
-         //    handShootBackCache.myGun.nextFrame();
-         //    _loc4_ = _loc4_ + 1;
-         // }
-         // handShootFrontCache.myGun.gotoAndStop(inChar.rofLastFrame);
-         // _loc4_ = handShootFrontCache.myGun._currentframe;
-         // while(_loc4_ < inChar.rofTimer + 1)
-         // {
-         //    handShootFrontCache.myGun.nextFrame();
-         //    _loc4_ = _loc4_ + 1;
-         // }
-         if(handShootBackCache.myGun._currentframe != undefined)
-         {
-            inChar.rofLastFrame = handShootBackCache.myGun._currentframe;
-         }
-         else
-         {
-            inChar.rofLastFrame = handShootFrontCache.myGun._currentframe;
-         }
-         // 23/11/2026 dyzqy: This is done automatically my flash, no need to manually do it
-         // if(inChar.rofTimer + 1 > handShootBackCache.myGun._totalframes)
-         // {
-         //    handShootBackCache.myGun.gotoAndStop(handShootBackCache.myGun._totalframes);
-         // }
-         // if(inChar.rofTimer + 1 > handShootFrontCache.myGun._totalframes)
-         // {
-         //    handShootFrontCache.myGun.gotoAndStop(handShootFrontCache.myGun._totalframes);
-         // }
-         // 24/11/2026 dyzqy: TODO: Check if this even needs a current frame check
-         if(inChar.rofTimer < handShootFrontCache.myGun.myBlast._totalframes)
-         {
-            handShootFrontCache.myGun.myBlast.gotoAndStop(inChar.rofTimer);
-         }
-         if(inChar.rofTimer < handShootBackCache.myGun.myBlast._totalframes)
-         {
-            handShootBackCache.myGun.myBlast.gotoAndStop(inChar.rofTimer);
-         }
-      }
-      else
-      {
-         handNoneBackCache._visible = true;
-         handShootBackCache._visible = false;
-         handNoneFrontCache._visible = true;
-         handShootFrontCache._visible = false;
-         if(_loc2_ != undefined)
-         {
-            // 24/11/2026 dyzqy: Check if you even need to set it before setting it.
-            if(handNoneBackCache.myGun._currentframe != 1 && (!inChar.isFacingRight && !inChar.facingOpposite || inChar.isFacingRight && inChar.facingOpposite))
-            {
-               handNoneBackCache.myGun.gotoAndStop(1);
-            }
-            else if(handNoneFrontCache.myGun._currentframe != 1)
-            {
-               handNoneFrontCache.myGun.gotoAndStop(1);
-            }
-         }
-         // 24/11/2026 dyzqy: TODO: Check if this even needs a current frame check
-         if(inChar.rofTimer < handNoneFrontCache.myGun.myBlast._totalframes)
-         {
-            handNoneFrontCache.myGun.myBlast.gotoAndStop(inChar.rofTimer);
-         }
-         if(inChar.rofTimer < handNoneBackCache.myGun.myBlast._totalframes)
-         {
-            handNoneBackCache.myGun.myBlast.gotoAndStop(inChar.rofTimer);
-         }
-      }
-      if(_loc2_.twoHand && !inChar.myDataRef.amZombie && !inChar.myDataRef.amAbom)
-      {
-         if(!inChar.isFacingRight && !inChar.facingOpposite || inChar.isFacingRight && inChar.facingOpposite)
-         {
-            handShootFrontCache._visible = false;
-            handNoneFrontCache._visible = false;
-         }
-         if(inChar.isFacingRight && !inChar.facingOpposite || !inChar.isFacingRight && inChar.facingOpposite)
-         {
-            handShootBackCache._visible = false;
-            handNoneBackCache._visible = false;
-         }
-      }
-      else
-      {
-         handNoneFrontCache.myGun.myHand2._visible = false;
-         handShootFrontCache.myGun.myHand2._visible = false;
-         handNoneBackCache.myGun.myHand2._visible = false;
-         handShootBackCache.myGun.myHand2._visible = false;
-         inChar.mySprite.myHand.myGun.myHand2._visible = false;
-         inChar.mySprite.myHand2.myGun.myHand2._visible = false;
-      }
-      var _loc8_ = undefined;
-      _loc8_ = inChar.rofTimer;
-      var _loc3_ = undefined;
-      var _loc7_ = undefined;
-      if(handShootFrontCache._visible)
-      {
-         _loc3_ = handShootFrontCache;
-         _loc7_ = handNoneFrontCache;
-      }
-      else if(handShootBackCache._visible)
-      {
-         _loc3_ = handShootBackCache;
-         _loc7_ = handNoneBackCache;
-      }
-      // 04/12/2026 dyzqy: Moved out sections that need updates every single frame to its own function
-      if(inChar.myDataRef.noHands)
-      {
-         handShootFrontCache._visible = handShootBackCache._visible = false;
-         handNoneFrontCache._visible = handNoneBackCache._visible = false;
-         inChar.mySprite.myHand._visible = inChar.mySprite.myHand2._visible = false;
-      }
-      else if(!(handShootFrontCache == undefined && handShootBackCache == undefined && handNoneFrontCache == undefined && handNoneBackCache == undefined))
-      {
-         if(inChar.mySprite.myHand != undefined)
-         {
-            if(handShootFrontCache._visible)
-            {
-               handShootFrontCache.myGun.myHand._visible = false;
-               handShootFrontCache.myGun.myHand2._visible = false;
-               inChar.mySprite.myHand._visible = true;
-               handNoneBackCache._visible = true;
-               inChar.mySprite.myHand2._visible = false;
-            }
-            else if(handShootFrontCache == undefined)
-            {
-               if(handShootFrontCache == undefined && inChar.isFacingRight)
-               {
-                  handNoneBackCache._visible = true;
-                  inChar.mySprite.myHand2._visible = false;
-               }
-            }
-         }
-         else
-         {
-            handShootFrontCache.myGun.myHand._visible = true;
-            if(!inChar.myDataRef.amZombie && !inChar.myDataRef.amAbom)
-            {
-               handShootFrontCache.myGun.myHand2._visible = true;
-            }
-         }
-         if(inChar.mySprite.myHand2 != undefined)
-         {
-            if(handShootBackCache._visible)
-            {
-               handShootBackCache.myGun.myHand._visible = false;
-               handShootBackCache.myGun.myHand2._visible = false;
-               inChar.mySprite.myHand2._visible = true;
-               handNoneFrontCache._visible = true;
-               inChar.mySprite.myHand._visible = false;
-            }
-            else if(handShootBackCache == undefined)
-            {
-               if(handShootBackCache == undefined && !inChar.isFacingRight)
-               {
-                  handNoneFrontCache._visible = true;
-                  inChar.mySprite.myHand._visible = false;
-               }
-            }
-         }
-         else
-         {
-            handShootBackCache.myGun.myHand._visible = true;
-            if(!inChar.myDataRef.amZombie && !inChar.myDataRef.amAbom)
-            {
-               handShootBackCache.myGun.myHand2._visible = true;
-            }
-         }
-      }
-      if(inChar.myWeapon == 0)
-      {
-         ItemGenerator.setItemSprite(bodyCache.myBackup.mySprite,inChar.myDataRef.myWeapons[1]);
-      }
-      else
-      {
-         ItemGenerator.setItemSprite(bodyCache.myBackup.mySprite,inChar.myDataRef.myWeapons[0]);
-      }
-      // 04/12/2026 dyzqy: Moved out sections that need updates every single frame to its own function
-      if(inChar.interactTarget != undefined)
-      {
-         // 23/11/2026 dyzqy: Adding the condition as a value(true booleans are 1)
-         //                   Better than nextFrame()!
-         // 24/11/2026 dyzqy: The usual checks before going and stopping :)
-         if(inChar.hisHeadBaseFrame == undefined)
-         {
-            inChar.mySprite.hisHead.gotoAndStop(inChar.interactTarget.myDataRef.myCharacter);
-            inChar.hisHeadBaseFrame = inChar.mySprite.hisHead._currentframe;
-            inChar.mySprite.hisBody.gotoAndStop(inChar.interactTarget.myDataRef.myCharacter);
-            inChar.hisBodyBaseFrame = inChar.mySprite.hisBody._currentframe;
-
-            if(inChar.mySprite.flipPartner && inChar.isFacingRight)
-            {
-               inChar.mySprite.hisHead.nextFrame();
-               inChar.mySprite.hisBody.nextFrame();
-            }
-         }
-         else
-         {
-            var finalFrame = inChar.hisHeadBaseFrame + Number(inChar.mySprite.flipPartner && inChar.isFacingRight);
-            if(finalFrame != inChar.mySprite.hisHead._currentframe)
-            {
-               inChar.mySprite.hisHead.gotoAndStop(finalFrame);
-            }
-            finalFrame = inChar.hisBodyBaseFrame + Number(inChar.mySprite.flipPartner && inChar.isFacingRight);
-            if(finalFrame != inChar.mySprite.hisBody._currentframe)
-            {
-               inChar.mySprite.hisBody.gotoAndStop(finalFrame);
-            }
-         }
-         // 28/11/2026 dyzqy: We already set the skins at the end, no need to replace them every single time.
-         // if(inChar.handTypeFrame == undefined)
-         // {
-         //    inChar.mySprite.hisHand.myHand.gotoAndStop(inChar.interactTarget.myDataRef.handType);
-         //    inChar.mySprite.hisHand2.myHand.gotoAndStop(inChar.interactTarget.myDataRef.handType);
-         //    inChar.handTypeFrame = inChar.mySprite.hisHand2.myHand._currentframe;
-         //    // trace("TEST VALUE " + inChar.mySprite.hisHand.myHand._currentframe + " " + inChar.mySprite.hisHand2.myHand._currentframe);
-         // }
-         // else if(inChar.mySprite.hisHand.myHand._currentframe != inChar.handTypeFrame)
-         // {
-         //    inChar.mySprite.hisHand.myHand.gotoAndStop(inChar.handTypeFrame);
-         //    inChar.mySprite.hisHand2.myHand.gotoAndStop(inChar.handTypeFrame);
-         // }
-         // if(inChar.mySprite.flipPartner && inChar.isFacingRight)
-         // {
-         //    inChar.mySprite.hisHead.nextFrame();
-         //    inChar.mySprite.hisBody.nextFrame();
-         // }
-      }
-      if(inChar.headDamage > 3 || inChar.myDataRef.myHat[inChar.myHat] == undefined)
-      {
-         headCache.myHat._visible = false;
-         headCache.myHat2._visible = false;
-      }
-      else
-      {
-         headCache.myHat._visible = true;
-         headCache.myHat2._visible = true;
-         // 29/11/2026 dyzqy: Implemented this at the end of the function
-         // headCache.myHat.gotoAndStop(inChar.myDataRef.myHat[inChar.myHat].myType);
-         // headCache.myHat2.gotoAndStop(inChar.myDataRef.myHat[inChar.myHat].myType);
-         // headCache.myHat.inHat.gotoAndStop(Math.ceil(inChar.myDataRef.myHat[inChar.myHat].myIntegrity));
-         // headCache.myHat2.inHat.gotoAndStop(Math.ceil(inChar.myDataRef.myHat[inChar.myHat].myIntegrity));
-      }
-      if(inChar.headDamage > 3 || inChar.myDataRef.myMask[inChar.myMask] == undefined)
-      {
-         headCache.myMask._visible = false;
-      }
-      else
-      {
-         headCache.myMask._visible = true;
-         if(inChar.myDataRef.myMask[inChar.myMask].flipMe)
-         {
-            // TODO: See if this can be improved(most likely yes)
-            if(inChar.isFacingRight)
-            {
-               headCache.myMask.gotoAndStop(inChar.myDataRef.myMask[inChar.myMask].myType + "_R");
-            }
-            else
-            {
-               headCache.myMask.gotoAndStop(inChar.myDataRef.myMask[inChar.myMask].myType + "_L");
-            }
-         }
-         else
-         {
-            headCache.myMask.gotoAndStop(inChar.myDataRef.myMask[inChar.myMask].myType);
-         }
-      }
-      if(inChar.headDamage > 3 || inChar.myDataRef.myMouth[inChar.myMouth] == undefined)
-      {
-         headCache.myMouth._visible = false;
-      }
-      else
-      {
-         headCache.myMouth._visible = true;
-         // 29/11/2026 dyzqy: Implemented this at the end of the function
-         // headCache.myMouth.gotoAndStop(inChar.myDataRef.myMouth[inChar.myMouth].myType);
-      }
-      if(inChar.myDataRef.myShirt[inChar.myShirt] == undefined)
-      {
-         bodyCache.myShirt._visible = false;
-      }
-      else
-      {
-         bodyCache.myShirt._visible = true;
-         // 29/11/2026 dyzqy: Implemented this at the end of the function
-         // bodyCache.myShirt.gotoAndStop(inChar.myDataRef.myShirt[inChar.myShirt].myType);
-         // bodyCache.myShirt.inShirt.gotoAndStop(Math.ceil(inChar.myDataRef.myShirt[inChar.myShirt].myIntegrity));
-      }
 
       // 28/11/2026 dyzqy: Setting all hand skins at the end, and only setting those needed!
       // 29/11/2026 dyzqy: Fixed the hands not having correct skins by adding inChar at the start of the var. I hate as2.
-      if(inChar.handSpriteFrame == undefined)
+      if(inChar.handSpriteFrame == undefined || inChar.handBackOpenFrame == undefined || inChar.handFrontOpenFrame == undefined)
       {
          if(inChar.myDataRef.amZombie || inChar.myDataRef.amAbom)
          {
@@ -5308,146 +5398,203 @@ class MadnessCharacter extends MovieClip
             handNoneFrontCache.myHandSprite.gotoAndStop("hand_front");
             handShootFrontCache.myHandSprite.gotoAndStop("hand_front");
          }
+         inChar.handBackOpenFrame = handNoneBackCache.myHandSprite._currentframe;
+         inChar.handFrontOpenFrame = handNoneFrontCache.myHandSprite._currentframe;
+
          handNoneBackCache.myHandSprite.myHand.gotoAndStop(inChar.myDataRef.handType);
          handNoneFrontCache.myHandSprite.myHand.gotoAndStop(inChar.myDataRef.handType);
          handShootBackCache.myHandSprite.myHand.gotoAndStop(inChar.myDataRef.handType);
          handShootFrontCache.myHandSprite.myHand.gotoAndStop(inChar.myDataRef.handType);
-         handNoneBackCache.myGun.myHand.gotoAndStop(inChar.myDataRef.handType);
-         handNoneBackCache.myGun.myHand2.gotoAndStop(inChar.myDataRef.handType);
-         handNoneFrontCache.myGun.myHand.gotoAndStop(inChar.myDataRef.handType);
-         handNoneFrontCache.myGun.myHand2.gotoAndStop(inChar.myDataRef.handType);
-         handShootBackCache.myGun.myHand.gotoAndStop(inChar.myDataRef.handType);
-         handShootBackCache.myGun.myHand2.gotoAndStop(inChar.myDataRef.handType);
-         handShootFrontCache.myGun.myHand.gotoAndStop(inChar.myDataRef.handType);
-         handShootFrontCache.myGun.myHand2.gotoAndStop(inChar.myDataRef.handType);
-         inChar.mySprite.myHand.myHand.gotoAndStop(inChar.myDataRef.handType);
-         inChar.mySprite.myHand2.myHand.gotoAndStop(inChar.myDataRef.handType);
-         inChar.mySprite.myHand.gotoAndStop(inChar.myDataRef.handType);
-         inChar.mySprite.myHand2.gotoAndStop(inChar.myDataRef.handType);
-         headCache.myHat.gotoAndStop(inChar.myDataRef.myHat[inChar.myHat].myType);
-         headCache.myHat.inHat.gotoAndStop(Math.ceil(inChar.myDataRef.myHat[inChar.myHat].myIntegrity));
-         headCache.myHat2.gotoAndStop(inChar.myDataRef.myHat[inChar.myHat].myType);
-         headCache.myHat2.inHat.gotoAndStop(Math.ceil(inChar.myDataRef.myHat[inChar.myHat].myIntegrity));
-         bodyCache.myShirt.gotoAndStop(inChar.myDataRef.myShirt[inChar.myShirt].myType);
-         bodyCache.myShirt.inShirt.gotoAndStop(Math.ceil(inChar.myDataRef.myShirt[inChar.myShirt].myIntegrity));
-         headCache.myMouth.gotoAndStop(inChar.myDataRef.myMouth[inChar.myMouth].myType);
-         inChar.mouthTypeFrame = headCache.myMouth._currentframe;
-         inChar.shirtTypeFrame = bodyCache.myShirt._currentframe;
-         inChar.hatTypeFrame = headCache.myHat._currentframe;
          inChar.handSpriteFrame = handNoneBackCache.myHandSprite.myHand._currentframe;
-         inChar.handOpenFrame = handNoneBackCache.myHandSprite._currentframe;
       }
-      else
+
+      // 05/12/2026 dyzqy: Skip clips whose myHandSprite or myGun is undefined after "remove" so we don't waste AVM1 lookups.
+      if(handNoneBackCache.myHandSprite != undefined)
       {
-         if(handNoneBackCache._visible)
+         if(handNoneBackCache.myHandSprite._currentframe != inChar.handBackOpenFrame)
          {
-            if(handNoneBackCache.myHandSprite._currentframe != inChar.handOpenFrame)
-               handNoneBackCache.myHandSprite.gotoAndStop(inChar.handOpenFrame);
+            handNoneBackCache.myHandSprite.gotoAndStop(inChar.handBackOpenFrame);
+         }
+         if(handNoneBackCache.myHandSprite.myHand._currentframe != inChar.handSpriteFrame)
+         {
+            handNoneBackCache.myHandSprite.myHand.gotoAndStop(inChar.handSpriteFrame);
+         }
+      }
+      if(handNoneBackCache.myGun != undefined)
+      {
+         if(handNoneBackCache.myGun.myHand._currentframe != inChar.handSpriteFrame)
+         {
+            handNoneBackCache.myGun.myHand.gotoAndStop(inChar.handSpriteFrame);
+         }
+         if(handNoneBackCache.myGun.myHand2._currentframe != inChar.handSpriteFrame)
+         {
+            handNoneBackCache.myGun.myHand2.gotoAndStop(inChar.handSpriteFrame);
+         }
+      }
 
-            if(handNoneBackCache.myHandSprite.myHand._currentframe != inChar.handSpriteFrame) 
-               handNoneBackCache.myHandSprite.myHand.gotoAndStop(inChar.handSpriteFrame);
-               
-            if(handNoneBackCache.myGun.myHand._currentframe != inChar.handSpriteFrame) 
-               handNoneBackCache.myGun.myHand.gotoAndStop(inChar.handSpriteFrame);
-               
-            if(handNoneBackCache.myGun.myHand2._currentframe != inChar.handSpriteFrame) 
-               handNoneBackCache.myGun.myHand2.gotoAndStop(inChar.handSpriteFrame);
-         }
-         if(handNoneFrontCache._visible)
+      if(handNoneFrontCache.myHandSprite != undefined)
+      {
+         if(handNoneFrontCache.myHandSprite._currentframe != inChar.handFrontOpenFrame)
          {
-            if(handNoneFrontCache.myHandSprite._currentframe != inChar.handOpenFrame)
-               handNoneFrontCache.myHandSprite.gotoAndStop(inChar.handOpenFrame);
+            handNoneFrontCache.myHandSprite.gotoAndStop(inChar.handFrontOpenFrame);
+         }
+         if(handNoneFrontCache.myHandSprite.myHand._currentframe != inChar.handSpriteFrame)
+         {
+            handNoneFrontCache.myHandSprite.myHand.gotoAndStop(inChar.handSpriteFrame);
+         }
+      }
+      if(handNoneFrontCache.myGun != undefined)
+      {
+         if(handNoneFrontCache.myGun.myHand._currentframe != inChar.handSpriteFrame)
+         {
+            handNoneFrontCache.myGun.myHand.gotoAndStop(inChar.handSpriteFrame);
+         }
+         if(handNoneFrontCache.myGun.myHand2._currentframe != inChar.handSpriteFrame)
+         {
+            handNoneFrontCache.myGun.myHand2.gotoAndStop(inChar.handSpriteFrame);
+         }
+      }
 
-            if(handNoneFrontCache.myHandSprite.myHand._currentframe != inChar.handSpriteFrame) 
-               handNoneFrontCache.myHandSprite.myHand.gotoAndStop(inChar.handSpriteFrame);
-               
-            if(handNoneFrontCache.myGun.myHand._currentframe != inChar.handSpriteFrame) 
-               handNoneFrontCache.myGun.myHand.gotoAndStop(inChar.handSpriteFrame);
-               
-            if(handNoneFrontCache.myGun.myHand2._currentframe != inChar.handSpriteFrame) 
-               handNoneFrontCache.myGun.myHand2.gotoAndStop(inChar.handSpriteFrame);
-         }
-         if(handShootBackCache._visible)
+      if(handShootBackCache.myHandSprite != undefined)
+      {
+         if(handShootBackCache.myHandSprite._currentframe != inChar.handBackOpenFrame)
          {
-            if(handShootBackCache.myHandSprite._currentframe != inChar.handOpenFrame)
-               handShootBackCache.myHandSprite.gotoAndStop(inChar.handOpenFrame);
+            handShootBackCache.myHandSprite.gotoAndStop(inChar.handBackOpenFrame);
+         }
+         if(handShootBackCache.myHandSprite.myHand._currentframe != inChar.handSpriteFrame)
+         {
+            handShootBackCache.myHandSprite.myHand.gotoAndStop(inChar.handSpriteFrame);
+         }
+      }
+      if(handShootBackCache.myGun != undefined)
+      {
+         if(handShootBackCache.myGun.myHand._currentframe != inChar.handSpriteFrame)
+         {
+            handShootBackCache.myGun.myHand.gotoAndStop(inChar.handSpriteFrame);
+         }
+         if(handShootBackCache.myGun.myHand2._currentframe != inChar.handSpriteFrame)
+         {
+            handShootBackCache.myGun.myHand2.gotoAndStop(inChar.handSpriteFrame);
+         }
+      }
 
-            if(handShootBackCache.myGun.myHand._currentframe != inChar.handSpriteFrame) 
-               handShootBackCache.myGun.myHand.gotoAndStop(inChar.handSpriteFrame);
-               
-            if(handShootBackCache.myGun.myHand2._currentframe != inChar.handSpriteFrame) 
-               handShootBackCache.myGun.myHand2.gotoAndStop(inChar.handSpriteFrame);
-               
-            if(handShootBackCache.myHandSprite.myHand._currentframe != inChar.handSpriteFrame) 
-               handShootBackCache.myHandSprite.myHand.gotoAndStop(inChar.handSpriteFrame);
-         }
-         if(handShootFrontCache._visible)
+      if(handShootFrontCache.myHandSprite != undefined)
+      {
+         if(handShootFrontCache.myHandSprite._currentframe != inChar.handFrontOpenFrame)
          {
-            if(handShootFrontCache.myHandSprite._currentframe != inChar.handOpenFrame)
-               handShootFrontCache.myHandSprite.gotoAndStop(inChar.handOpenFrame);
+            handShootFrontCache.myHandSprite.gotoAndStop(inChar.handFrontOpenFrame);
+         }
+         if(handShootFrontCache.myHandSprite.myHand._currentframe != inChar.handSpriteFrame)
+         {
+            handShootFrontCache.myHandSprite.myHand.gotoAndStop(inChar.handSpriteFrame);
+         }
+      }
+      if(handShootFrontCache.myGun != undefined)
+      {
+         if(handShootFrontCache.myGun.myHand._currentframe != inChar.handSpriteFrame)
+         {
+            handShootFrontCache.myGun.myHand.gotoAndStop(inChar.handSpriteFrame);
+         }
+         if(handShootFrontCache.myGun.myHand2._currentframe != inChar.handSpriteFrame)
+         {
+            handShootFrontCache.myGun.myHand2.gotoAndStop(inChar.handSpriteFrame);
+         }
+      }
 
-            if(handShootFrontCache.myHandSprite.myHand._currentframe != inChar.handSpriteFrame) 
-               handShootFrontCache.myHandSprite.myHand.gotoAndStop(inChar.handSpriteFrame);
-               
-            if(handShootFrontCache.myGun.myHand._currentframe != inChar.handSpriteFrame) 
-               handShootFrontCache.myGun.myHand.gotoAndStop(inChar.handSpriteFrame);
-               
-            if(handShootFrontCache.myGun.myHand2._currentframe != inChar.handSpriteFrame) 
-               handShootFrontCache.myGun.myHand2.gotoAndStop(inChar.handSpriteFrame);
-         }
-         if(inChar.mySprite.myHand._visible)
+      if(inChar.mySprite.myHand != undefined)
+      {
+         if(inChar.mySprite.myHand._currentframe != inChar.handSpriteFrame)
          {
-            if(inChar.mySprite.myHand._currentframe != inChar.handSpriteFrame) 
-               inChar.mySprite.myHand.gotoAndStop(inChar.handSpriteFrame);
-               
-            if(inChar.mySprite.myHand.myHand._currentframe != inChar.handSpriteFrame) 
-               inChar.mySprite.myHand.myHand.gotoAndStop(inChar.handSpriteFrame);
+            inChar.mySprite.myHand.gotoAndStop(inChar.handSpriteFrame);
          }
-         if(inChar.mySprite.myHand2._visible)
+         if(inChar.mySprite.myHand.myHand._currentframe != inChar.handSpriteFrame)
          {
-            if(inChar.mySprite.myHand2._currentframe != inChar.handSpriteFrame) 
-               inChar.mySprite.myHand2.gotoAndStop(inChar.handSpriteFrame);
-               
-            if(inChar.mySprite.myHand2.myHand._currentframe != inChar.handSpriteFrame) 
-               inChar.mySprite.myHand2.myHand.gotoAndStop(inChar.handSpriteFrame);
+            inChar.mySprite.myHand.myHand.gotoAndStop(inChar.handSpriteFrame);
          }
-         if(headCache.myHat._visible)
+      }
+
+      if(inChar.mySprite.myHand2 != undefined)
+      {
+         if(inChar.mySprite.myHand2._currentframe != inChar.handSpriteFrame)
          {
-            if(headCache.myHat._currentframe != inChar.hatTypeFrame)
-            {
-               headCache.myHat.gotoAndStop(inChar.hatTypeFrame);
-               headCache.myHat.inHat.gotoAndStop(Math.ceil(inChar.myDataRef.myHat[inChar.myHat].myIntegrity));
-               headCache.myHat2.gotoAndStop(inChar.hatTypeFrame);
-               headCache.myHat2.inHat.gotoAndStop(Math.ceil(inChar.myDataRef.myHat[inChar.myHat].myIntegrity));
-            }
+            inChar.mySprite.myHand2.gotoAndStop(inChar.handSpriteFrame);
          }
-         if(bodyCache.myShirt._visible)
+         if(inChar.mySprite.myHand2.myHand._currentframe != inChar.handSpriteFrame)
          {
-            if(bodyCache.myShirt._currentframe != inChar.shirtTypeFrame)
-            {
-               bodyCache.myShirt.gotoAndStop(inChar.shirtTypeFrame);
-               bodyCache.myShirt.inShirt.gotoAndStop(Math.ceil(inChar.myDataRef.myShirt[inChar.myShirt].myIntegrity));
-            }
-         }
-         if(headCache.myMouth._visible)
-         {
-            if(headCache.myMouth._currentframe != inChar.hatTypeFrame)
-            {
-               headCache.myMouth.gotoAndStop(inChar.hatTypeFrame);
-            }
+            inChar.mySprite.myHand2.myHand.gotoAndStop(inChar.handSpriteFrame);
          }
       }
    }
+
    // 04/12/2026 dyzqy: I fon't know what to name it. Basically  houses all instructions that need to run every single frame.
    static function adjustSpriteUpdate(inChar)
    {
+      // 05/12/2026 dyzqy: Forgot to declare some variables which caused some bugs.
+      // 05/12/2026 dyzqy: Cache sprite paths once here and pass them down so steps 1-5 don't re-traverse AVM1 paths.
       var headCache = inChar.mySprite.myHead.myPart;
       var bodyCache = inChar.mySprite.myBody.myPart;
       var handNoneFrontCache = inChar.mySprite.handNone_front;
       var handShootFrontCache = inChar.mySprite.handShoot_front;
       var handNoneBackCache = inChar.mySprite.handNone_back;
       var handShootBackCache = inChar.mySprite.handShoot_back;
-      if(inChar.isFacingRight && inChar.myDataRef.myWeapons[inChar.myWeapon].twoHand && inChar.facingOpposite)
+      var _loc2_ = inChar.myDataRef.myWeapons[inChar.myWeapon];
+
+      var isReloading:Boolean = (_loc2_ != undefined && inChar.reloadTimer > -1);
+      var isAimingOrFiring:Boolean = (inChar.aimTimer > -1 || _loc2_ != undefined && inChar.rofTimer < _loc2_.myROF + inChar.shootWaitBuffer && (inChar.myStatus == "incap" || inChar.myStatus == "cover" || inChar.myStatus == "idle" || inChar.myStatus == "run" || inChar.myStatus == "backtrack" || inChar.myStatus == "dash" || inChar.myStatus == "tactics"));
+
+      // 05/12/2026 dyzqy: Compare raw integrity values here instead of calling Math.ceil every single frame.
+      var curHatInt:Number = inChar.myDataRef.myHat[inChar.myHat].myIntegrity;
+      var curShirtInt:Number = inChar.myDataRef.myShirt[inChar.myShirt].myIntegrity;
+
+      var needStep1:Boolean = (inChar.lastWeapon != inChar.myWeapon || inChar.lastHeadDamage != inChar.headDamage || inChar.lastHeadSpray != inChar.headSpray || inChar.lastBodyDamage != inChar.bodyDamage || inChar.lastBodySpray != inChar.bodySpray || inChar.lastHat != inChar.myHat || inChar.lastMask != inChar.myMask || inChar.lastMouth != inChar.myMouth || inChar.lastShirt != inChar.myShirt || inChar.lastHatIntegrity != curHatInt || inChar.lastShirtIntegrity != curShirtInt);
+      var needStep2:Boolean = (inChar.lastWeapon != inChar.myWeapon || inChar.lastIsFacingRight != inChar.isFacingRight || inChar.lastFacingOpposite != inChar.facingOpposite || inChar.lastIsReloading != isReloading || inChar.lastBlocking != inChar.blocking);
+      var needStep3:Boolean = (inChar.lastIsFacingRight != inChar.isFacingRight || inChar.lastFacingOpposite != inChar.facingOpposite || inChar.lastInteractTarget != inChar.interactTarget || inChar.lastMask != inChar.myMask);
+      var needStep4:Boolean = (needStep2 || inChar.lastStatus != inChar.myStatus || inChar.lastIsAimingOrFiring != isAimingOrFiring);
+
+      if(needStep1)
+      {
+         MadnessCharacter.updateCometics(inChar,headCache,bodyCache);
+         headCache = inChar.mySprite.myHead.myPart;
+         bodyCache = inChar.mySprite.myBody.myPart;
+         inChar.lastHeadDamage = inChar.headDamage;
+         inChar.lastHeadSpray = inChar.headSpray;
+         inChar.lastBodyDamage = inChar.bodyDamage;
+         inChar.lastBodySpray = inChar.bodySpray;
+         inChar.lastHat = inChar.myHat;
+         inChar.lastMask = inChar.myMask;
+         inChar.lastMouth = inChar.myMouth;
+         inChar.lastShirt = inChar.myShirt;
+         inChar.lastHatIntegrity = curHatInt;
+         inChar.lastShirtIntegrity = curShirtInt;
+      }
+      var swappedAnyPart:Boolean = false;
+      if(needStep2)
+      {
+         swappedAnyPart = MadnessCharacter.updateWeaponParts(inChar,handNoneFrontCache,handShootFrontCache,handNoneBackCache,handShootBackCache);
+      }
+      if(needStep3)
+      {
+         MadnessCharacter.updateFacing(inChar,headCache);
+      }
+      if(needStep4)
+      {
+         MadnessCharacter.updateHandVisibility(inChar,handNoneFrontCache,handShootFrontCache,handNoneBackCache,handShootBackCache);
+      }
+      // 05/12/2026 dyzqy: Only run applyHandSkins when initialized or when a weapon/hand clip actually swapped.
+      if(swappedAnyPart || inChar.handSpriteFrame == undefined)
+      {
+         MadnessCharacter.applyHandSkins(inChar,handNoneFrontCache,handShootFrontCache,handNoneBackCache,handShootBackCache);
+      }
+
+      inChar.lastWeapon = inChar.myWeapon;
+      inChar.lastIsFacingRight = inChar.isFacingRight;
+      inChar.lastFacingOpposite = inChar.facingOpposite;
+      inChar.lastIsReloading = isReloading;
+      inChar.lastBlocking = inChar.blocking;
+      inChar.lastStatus = inChar.myStatus;
+      inChar.lastIsAimingOrFiring = isAimingOrFiring;
+
+      if(inChar.isFacingRight && _loc2_.twoHand && inChar.facingOpposite)
       {
          bodyCache._xscale = -100;
       }
@@ -5455,10 +5602,21 @@ class MadnessCharacter extends MovieClip
       {
          bodyCache._xscale = 100;
       }
+
+      var bodyExtraFrame:Boolean = !inChar.isFacingRight || inChar.isFacingRight && _loc2_.twoHand && (inChar.myAimX <= inChar._x && inChar.isFacingRight || inChar.myAimX >= inChar._x && !inChar.isFacingRight) && inChar.reloadTimer == -1;
+      if(bodyCache != undefined && inChar.bodyBaseFrame != undefined)
+      {
+         var targetBody:Number = inChar.bodyBaseFrame + (bodyExtraFrame ? 1 : 0);
+         if(bodyCache._currentframe != targetBody)
+         {
+            bodyCache.gotoAndStop(targetBody);
+         }
+      }
+
       if(inChar.myAimX != undefined && inChar.myStatus != "recover" && inChar.myStatus != "stun" && inChar.myStatus != "startup" && inChar.myStatus != "magic" && inChar.myHealth > 0)
       {
          var _loc5_ = undefined;
-         if(inChar.myDataRef.myWeapons[inChar.myWeapon] == undefined && (inChar.isFacingRight && inChar.myAimX < inChar._x || !inChar.isFacingRight && inChar.myAimX > inChar._x))
+         if(_loc2_ == undefined && (inChar.isFacingRight && inChar.myAimX < inChar._x || !inChar.isFacingRight && inChar.myAimX > inChar._x))
          {
             _loc5_ = 90;
          }
@@ -5483,13 +5641,29 @@ class MadnessCharacter extends MovieClip
          headCache._x = SwainMath.get_position(-5,34,bodyCache._rotation + 6 + _loc5_ / 2.5,36,"x");
          headCache._y = SwainMath.get_position(-5,34,bodyCache._rotation + 6 + (5 + _loc5_ / 2.5),36 - (5 + _loc5_ / 2.5) / 5,"y");
       }
-      if(_loc8_ < _loc2_.myROF + inChar.shootWaitBuffer * 0.5)
+
+      var _loc8_ = inChar.rofTimer;
+      var _loc3_ = undefined;
+      var _loc7_ = undefined;
+      if(handShootFrontCache._visible)
+      {
+         _loc3_ = handShootFrontCache;
+         _loc7_ = handNoneFrontCache;
+      }
+      else if(handShootBackCache._visible)
+      {
+         _loc3_ = handShootBackCache;
+         _loc7_ = handNoneBackCache;
+      }
+
+      if(_loc3_ != undefined && _loc8_ < _loc2_.myROF + inChar.shootWaitBuffer * 0.5)
       {
          inChar.lastGunX = _loc3_.myGun._x;
          inChar.lastGunY = _loc3_.myGun._y;
          inChar.lastGunRot = _loc3_._rotation;
       }
-      if(inChar.reloadTimer == -1 && _loc8_ > _loc2_.myROF + inChar.shootWaitBuffer * 0.5 && inChar.myStatus.substr(0,5) != "melee" && inChar.myStatus.substr(0,7) != "unarmed" && _loc8_ <= _loc2_.myROF + inChar.shootWaitBuffer)
+
+      if(_loc3_ != undefined && inChar.reloadTimer == -1 && _loc8_ > _loc2_.myROF + inChar.shootWaitBuffer * 0.5 && inChar.myStatus.substr(0,5) != "melee" && inChar.myStatus.substr(0,7) != "unarmed" && _loc8_ <= _loc2_.myROF + inChar.shootWaitBuffer)
       {
          var _loc6_ = new Object();
          _loc6_.x = _loc7_.myGun._x;
@@ -5516,12 +5690,12 @@ class MadnessCharacter extends MovieClip
       {
          if(inChar.rofTimer == 1)
          {
-            handShootFrontCache.myGun._x = - handShootFrontCache.myGun.myHand._x + inChar.myDataRef.myWeapons[inChar.myWeapon].xOffset;
-            handShootFrontCache.myGun._y = - handShootFrontCache.myGun.myHand._y + inChar.myDataRef.myWeapons[inChar.myWeapon].yOffset;
-            handShootBackCache.myGun._x = - handShootBackCache.myGun.myHand._x + inChar.myDataRef.myWeapons[inChar.myWeapon].xOffset;
-            handShootBackCache.myGun._y = - handShootBackCache.myGun.myHand._y + inChar.myDataRef.myWeapons[inChar.myWeapon].yOffset;
+            handShootFrontCache.myGun._x = - handShootFrontCache.myGun.myHand._x + _loc2_.xOffset;
+            handShootFrontCache.myGun._y = - handShootFrontCache.myGun.myHand._y + _loc2_.yOffset;
+            handShootBackCache.myGun._x = - handShootBackCache.myGun.myHand._x + _loc2_.xOffset;
+            handShootBackCache.myGun._y = - handShootBackCache.myGun.myHand._y + _loc2_.yOffset;
          }
-         if(!_loc2_.melee && inChar.myStatus.substr(0,7) != "unarmed" && inChar.myStatus.substr(0,5) != "melee" && _loc2_ != undefined && inChar.myStatus != "swap" && inChar.myStats != "recover" && inChar.myStatus != "startup" && inChar.myStatus != "pickup" && inChar.myStatus.substr(0,4) != "stun" && inChar.myStatus != "magic")
+         if(!_loc2_.melee && inChar.myStatus.substr(0,7) != "unarmed" && inChar.myStatus.substr(0,5) != "melee" && _loc2_ != undefined && inChar.myStatus != "swap" && inChar.myStatus != "recover" && inChar.myStatus != "startup" && inChar.myStatus != "pickup" && inChar.myStatus.substr(0,4) != "stun" && inChar.myStatus != "magic")
          {
             if(inChar.reloadTimer > -1)
             {
@@ -5553,6 +5727,175 @@ class MadnessCharacter extends MovieClip
             }
          }
       }
+
+      // 24/11/2026 dyzqy: Check if it is visible and if it isn't already on that frame before running it!
+      // 24/11/2026 dyzqy: AS2 frames are important since they contain the actions that reload, so can't skip the next frames.
+      //                   This fixed the reloading bug!
+      var _loc4_ = undefined;
+      if(inChar.blocking)
+      {
+         if(handNoneFrontCache.myGun._currentframe != inChar.actionTimer)
+         {
+            handNoneFrontCache.myGun.gotoAndStop(inChar.actionTimer);
+         }
+      }
+      else if(isReloading)
+      {
+         // 23/11/2026 dyzqy: Caching the final value of the frame, rather than having multiple gotoAndStops/nextFrames, which are expensive operations
+         //                   Also trying to account for the total frames(may have to implement this to the previous change I've done as well?)
+         //                   Nevermind the last line, removed flawed stuff
+         //            (TODO) Verify this does not break anything related to "last frame"
+         // var handsFrame = Math.max(inChar.rofLastFrame, inChar.reloadTimer + 1); 
+         if(handShootBackCache._visible)
+         {
+            if(inChar.rofLastFrame != undefined && handShootBackCache.myGun._currentframe != inChar.rofLastFrame)
+            {
+               handShootBackCache.myGun.gotoAndStop(inChar.rofLastFrame);
+            }
+            _loc4_ = handShootBackCache.myGun._currentframe;
+            while(_loc4_ < inChar.reloadTimer + 1 && _loc4_ < handShootBackCache.myGun._totalframes)
+            {
+               handShootBackCache.myGun.nextFrame();
+               _loc4_ = _loc4_ + 1;
+            }
+         }
+
+         if(handShootFrontCache._visible)
+         {
+            if(inChar.rofLastFrame != undefined && handShootFrontCache.myGun._currentframe != inChar.rofLastFrame)
+            {
+               handShootFrontCache.myGun.gotoAndStop(inChar.rofLastFrame);
+            }
+
+            _loc4_ = handShootFrontCache.myGun._currentframe;
+            while(_loc4_ < inChar.reloadTimer + 1 && _loc4_ < handShootFrontCache.myGun._totalframes)
+            {
+               handShootFrontCache.myGun.nextFrame();
+               _loc4_ = _loc4_ + 1;
+            }
+         }
+
+         if(handShootBackCache.myGun._currentframe != undefined)
+         {
+            inChar.rofLastFrame = handShootBackCache.myGun._currentframe;
+         }
+         else
+         {
+            inChar.rofLastFrame = handShootFrontCache.myGun._currentframe;
+         }
+      }
+      else if(isAimingOrFiring)
+      {
+         // 23/11/2026 dyzqy: Caching the final value of the frame, rather than having multiple gotoAndStops/nextFrames, which are expensive operations
+         //                   Also trying to account for the total frames(may have to implement this to the previous change I've done as well?)
+         //                   Nevermind the last line, removed flawed stuff
+         //            (TODO) Verify this does not break anything related to "last frame"
+         // var handsFrame = Math.max(inChar.rofLastFrame, inChar.rofTimer + 1); 
+
+         // // 24/11/2026 dyzqy: Check if it is visible and if it isn't already on that frame before running it!
+         // if(handShootBackCache._visible && handShootBackCache.myGun._currentframe != handsFrame)
+         //    handShootBackCache.myGun.gotoAndStop(handsFrame);
+            
+         // if(handShootFrontCache._visible && handShootFrontCache.myGun._currentframe != handsFrame)
+         //    handShootFrontCache.myGun.gotoAndStop(handsFrame);
+         // _loc4_ = handShootBackCache.myGun._currentframe;
+         // while(_loc4_ < inChar.rofTimer + 1)
+         // {
+         //    handShootBackCache.myGun.nextFrame();
+         //    _loc4_ = _loc4_ + 1;
+         // }
+         // handShootFrontCache.myGun.gotoAndStop(inChar.rofLastFrame);
+         // _loc4_ = handShootFrontCache.myGun._currentframe;
+         // while(_loc4_ < inChar.rofTimer + 1)
+         // {
+         //    handShootFrontCache.myGun.nextFrame();
+         //    _loc4_ = _loc4_ + 1;
+         // }
+         // if(handShootBackCache.myGun._currentframe != undefined)
+         // {
+         //    inChar.rofLastFrame = handShootBackCache.myGun._currentframe;
+         // }
+         // else
+         // {
+         //    inChar.rofLastFrame = handShootFrontCache.myGun._currentframe;
+         // }
+         // 23/11/2026 dyzqy: This is done automatically my flash, no need to manually do it
+         // if(inChar.rofTimer + 1 > handShootBackCache.myGun._totalframes)
+         // {
+         //    handShootBackCache.myGun.gotoAndStop(handShootBackCache.myGun._totalframes);
+         // }
+         // if(inChar.rofTimer + 1 > handShootFrontCache.myGun._totalframes)
+         // {
+         //    handShootFrontCache.myGun.gotoAndStop(handShootFrontCache.myGun._totalframes);
+         // }
+         // 24/11/2026 dyzqy: TODO: Check if this even needs a current frame check
+         // if(inChar.rofTimer < handShootFrontCache.myGun.myBlast._totalframes)
+         // {
+         //    handShootFrontCache.myGun.myBlast.gotoAndStop(inChar.rofTimer);
+         // }
+         // if(inChar.rofTimer < handShootBackCache.myGun.myBlast._totalframes)
+         // {
+         //    handShootBackCache.myGun.myBlast.gotoAndStop(inChar.rofTimer);
+         // }
+         var blastFrame:Number = (inChar.rofTimer < 1) ? 1 : inChar.rofTimer;
+         if(handShootBackCache._visible)
+         {
+            if(inChar.rofLastFrame != undefined && handShootBackCache.myGun._currentframe != inChar.rofLastFrame)
+            {
+               handShootBackCache.myGun.gotoAndStop(inChar.rofLastFrame);
+            }
+            _loc4_ = handShootBackCache.myGun._currentframe;
+            while(_loc4_ < inChar.rofTimer + 1 && _loc4_ < handShootBackCache.myGun._totalframes)
+            {
+               handShootBackCache.myGun.nextFrame();
+               _loc4_ = _loc4_ + 1;
+            }
+            if(inChar.rofTimer < handShootBackCache.myGun.myBlast._totalframes && handShootBackCache.myGun.myBlast._currentframe != blastFrame)
+            {
+               handShootBackCache.myGun.myBlast.gotoAndStop(inChar.rofTimer);
+            }
+         }
+         if(handShootFrontCache._visible)
+         {
+            if(inChar.rofLastFrame != undefined && handShootFrontCache.myGun._currentframe != inChar.rofLastFrame)
+            {
+               handShootFrontCache.myGun.gotoAndStop(inChar.rofLastFrame);
+            }
+            _loc4_ = handShootFrontCache.myGun._currentframe;
+            while(_loc4_ < inChar.rofTimer + 1 && _loc4_ < handShootFrontCache.myGun._totalframes)
+            {
+               handShootFrontCache.myGun.nextFrame();
+               _loc4_ = _loc4_ + 1;
+            }
+            if(inChar.rofTimer < handShootFrontCache.myGun.myBlast._totalframes && handShootFrontCache.myGun.myBlast._currentframe != blastFrame)
+            {
+               handShootFrontCache.myGun.myBlast.gotoAndStop(inChar.rofTimer);
+            }
+         }
+         if(handShootBackCache.myGun._currentframe != undefined)
+         {
+            inChar.rofLastFrame = handShootBackCache.myGun._currentframe;
+         }
+         else
+         {
+            inChar.rofLastFrame = handShootFrontCache.myGun._currentframe;
+         }
+      }
+      else
+      {
+         // 24/11/2026 dyzqy: TODO: Check if this even needs a current frame check
+         // 05/12/2026 dyzqy: Guard myBlast with _currentframe != blastFrame so idle characters at rofTimer 0 don't call gotoAndStop every frame.
+         var idleBlastFrame:Number = (inChar.rofTimer < 1) ? 1 : inChar.rofTimer;
+         if(inChar.rofTimer < handNoneFrontCache.myGun.myBlast._totalframes && handNoneFrontCache.myGun.myBlast._currentframe != idleBlastFrame)
+         {
+            handNoneFrontCache.myGun.myBlast.gotoAndStop(inChar.rofTimer);
+         }
+         if(inChar.rofTimer < handNoneBackCache.myGun.myBlast._totalframes && handNoneBackCache.myGun.myBlast._currentframe != idleBlastFrame)
+         {
+            handNoneBackCache.myGun.myBlast.gotoAndStop(inChar.rofTimer);
+         }
+      }
+
       if(inChar.myDataRef.myCharacter == "tricky" && (inChar.myHealth > 0 || inChar.myStatus.substr(0,7) == "wounded"))
       {
          if(inChar.mySprite._currentframe <= 2)
@@ -5577,6 +5920,119 @@ class MadnessCharacter extends MovieClip
          handNoneBackCache.myHand._y = inChar.myHand2StartY + SwainMath.randomNumber(-15,15) / 10;
          handNoneBackCache.myHand._rotation = inChar.myHand2Rot + SwainMath.randomNumber(-40,40) / 10;
       }
+
+      if(inChar.mySprite.myHand != undefined)
+      {
+         if(inChar.myDataRef.noHands)
+         {
+            inChar.mySprite.myHand._visible = false;
+         }
+         else if(handShootFrontCache._visible)
+         {
+            handShootFrontCache.myGun.myHand._visible = false;
+            handShootFrontCache.myGun.myHand2._visible = false;
+            inChar.mySprite.myHand._visible = true;
+            handNoneBackCache._visible = true;
+            inChar.mySprite.myHand2._visible = false;
+         }
+         if(inChar.handSpriteFrame != undefined)
+         {
+            if(inChar.mySprite.myHand._currentframe != inChar.handSpriteFrame)
+            {
+               inChar.mySprite.myHand.gotoAndStop(inChar.handSpriteFrame);
+            }
+            if(inChar.mySprite.myHand.myHand._currentframe != inChar.handSpriteFrame)
+            {
+               inChar.mySprite.myHand.myHand.gotoAndStop(inChar.handSpriteFrame);
+            }
+         }
+      }
+
+      if(inChar.mySprite.myHand2 != undefined)
+      {
+         if(inChar.myDataRef.noHands)
+         {
+            inChar.mySprite.myHand2._visible = false;
+         }
+         else if(handShootBackCache._visible)
+         {
+            handShootBackCache.myGun.myHand._visible = false;
+            handShootBackCache.myGun.myHand2._visible = false;
+            inChar.mySprite.myHand2._visible = true;
+            handNoneFrontCache._visible = true;
+            inChar.mySprite.myHand._visible = false;
+         }
+         if(inChar.handSpriteFrame != undefined)
+         {
+            if(inChar.mySprite.myHand2._currentframe != inChar.handSpriteFrame)
+            {
+               inChar.mySprite.myHand2.gotoAndStop(inChar.handSpriteFrame);
+            }
+            if(inChar.mySprite.myHand2.myHand._currentframe != inChar.handSpriteFrame)
+            {
+               inChar.mySprite.myHand2.myHand.gotoAndStop(inChar.handSpriteFrame);
+            }
+         }
+      }
+   }
+
+   static function adjustSprite(inChar)
+   {
+      // 05/12/2026 dyzqy: Reset cached parts so spawns and room transitions work correctly ;^;
+      inChar.lastPartNoneBack = undefined;
+      inChar.lastPartNoneFront = undefined;
+      inChar.lastPartShootBack = undefined;
+      inChar.lastPartShootFront = undefined;
+      inChar.lastBackupType = undefined;
+      inChar.lastBackupWeapon = undefined;
+      inChar.lastMaskFrame = undefined;
+      inChar.lastMeleeWeapon = undefined;
+
+      MadnessCharacter.updateCometics(inChar);
+
+      var headCache = inChar.mySprite.myHead.myPart;
+      var handNoneFrontCache = inChar.mySprite.handNone_front;
+      var handShootFrontCache = inChar.mySprite.handShoot_front;
+      var handNoneBackCache = inChar.mySprite.handNone_back;
+      var handShootBackCache = inChar.mySprite.handShoot_back;
+
+      MadnessCharacter.updateWeaponParts(inChar,handNoneFrontCache,handShootFrontCache,handNoneBackCache,handShootBackCache);
+      MadnessCharacter.updateFacing(inChar,headCache);
+      MadnessCharacter.updateHandVisibility(inChar,handNoneFrontCache,handShootFrontCache,handNoneBackCache,handShootBackCache);
+      MadnessCharacter.applyHandSkins(inChar,handNoneFrontCache,handShootFrontCache,handNoneBackCache,handShootBackCache);
+
+      var _loc2_ = inChar.myDataRef.myWeapons[inChar.myWeapon];
+      inChar.lastWeapon = inChar.myWeapon;
+      inChar.lastIsFacingRight = inChar.isFacingRight;
+      inChar.lastFacingOpposite = inChar.facingOpposite;
+      inChar.lastIsReloading = (_loc2_ != undefined && inChar.reloadTimer > -1);
+      inChar.lastBlocking = inChar.blocking;
+      inChar.lastStatus = inChar.myStatus;
+      inChar.lastIsAimingOrFiring = (inChar.aimTimer > -1 || _loc2_ != undefined && inChar.rofTimer < _loc2_.myROF + inChar.shootWaitBuffer && (inChar.myStatus == "incap" || inChar.myStatus == "cover" || inChar.myStatus == "idle" || inChar.myStatus == "run" || inChar.myStatus == "backtrack" || inChar.myStatus == "dash" || inChar.myStatus == "tactics"));
+      inChar.lastHeadDamage = inChar.headDamage;
+      inChar.lastHeadSpray = inChar.headSpray;
+      inChar.lastBodyDamage = inChar.bodyDamage;
+      inChar.lastBodySpray = inChar.bodySpray;
+      inChar.lastHat = inChar.myHat;
+      inChar.lastMask = inChar.myMask;
+      inChar.lastMouth = inChar.myMouth;
+      inChar.lastShirt = inChar.myShirt;
+      inChar.lastHatIntegrity = inChar.myDataRef.myHat[inChar.myHat].myIntegrity;
+      inChar.lastShirtIntegrity = inChar.myDataRef.myShirt[inChar.myShirt].myIntegrity;
+
+      MadnessCharacter.adjustSpriteUpdate(inChar);
+   }
+   static function correctOrientation(inChar)
+   {
+      var headCache = inChar.mySprite.myHead.myPart;
+      var handNoneFrontCache = inChar.mySprite.handNone_front;
+      var handShootFrontCache = inChar.mySprite.handShoot_front;
+      var handNoneBackCache = inChar.mySprite.handNone_back;
+      var handShootBackCache = inChar.mySprite.handShoot_back;
+
+      MadnessCharacter.updateFacing(inChar,headCache);
+      MadnessCharacter.updateHandVisibility(inChar,handNoneFrontCache,handShootFrontCache,handNoneBackCache,handShootBackCache);
+      MadnessCharacter.applyHandSkins(inChar,handNoneFrontCache,handShootFrontCache,handNoneBackCache,handShootBackCache);
    }
    static function setPerspectiveScale(inX, inY, inRoom)
    {
