@@ -3659,7 +3659,6 @@ class MadnessCharacter extends MovieClip
    }
    static function checkWounds(inChar)
    {
-      // 29/11/2026 dyzqy: TODO: Investigate why some wounds flash alot?
       var _loc2_ = 0;
       while(_loc2_ < inChar.myDataRef.bodyWounds.length)
       {
@@ -3671,9 +3670,8 @@ class MadnessCharacter extends MovieClip
             _loc3_._x = _loc4_.myX;
             _loc3_._y = _loc4_.myY;
             _loc3_._rotation = _loc4_.myRotation;
-            // 28/11/2026 dyzqy: TODO: Figure out how to map the labels to Numbers to limit gotoAndStop calls
             _loc3_.gotoAndStop(_loc4_.myType);
-            if(_loc3_.myWound._currentframe != _loc4_.myVariant) _loc3_.myWound.gotoAndStop(_loc4_.myVariant);
+            _loc3_.myWound.gotoAndStop(_loc4_.myVariant);
             _loc3_._xscale *= _loc4_.myScale;
             _loc3_._yscale *= _loc4_.myScale;
          }
@@ -3691,9 +3689,8 @@ class MadnessCharacter extends MovieClip
                _loc3_._x = _loc4_.myX;
                _loc3_._y = _loc4_.myY;
                _loc3_._rotation = _loc4_.myRotation;
-               // 28/11/2026 dyzqy: TODO: Figure out how to map the labels to Numbers to limit gotoAndStop calls
                _loc3_.gotoAndStop(_loc4_.myType);
-               if(_loc3_.myWound._currentframe != _loc4_.myVariant) _loc3_.myWound.gotoAndStop(_loc4_.myVariant);
+               _loc3_.myWound.gotoAndStop(_loc4_.myVariant);
                _loc3_._xscale *= _loc4_.myScale;
                _loc3_._yscale *= _loc4_.myScale;
             }
