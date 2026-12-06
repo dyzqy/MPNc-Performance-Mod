@@ -4932,15 +4932,25 @@ class MadnessCharacter extends MovieClip
       }
 
       // 27/11/2026 dyzqy: Guarding unnecessary creation of objects if it isn't needed.
+      // 06/12/2026 dyzqy: Fixed how unexisting sprites for other hands didn't trigger the creation for one.
       if(handNoneBackCache.myHandSprite == undefined)
       {
          MadnessCharacter.makeSpritePart(inChar,handNoneBackCache,"character_hand");
-         MadnessCharacter.makeSpritePart(inChar,handNoneFrontCache,"character_hand");
-         MadnessCharacter.makeSpritePart(inChar,handShootBackCache,"character_hand");
-         MadnessCharacter.makeSpritePart(inChar,handShootFrontCache,"character_hand");
          inChar.lastPartNoneBack = undefined;
+      }
+      if(handNoneFrontCache.myHandSprite == undefined)
+      {
+         MadnessCharacter.makeSpritePart(inChar,handNoneFrontCache,"character_hand");
          inChar.lastPartNoneFront = undefined;
+      }
+      if(handShootBackCache.myHandSprite == undefined)
+      {
+         MadnessCharacter.makeSpritePart(inChar,handShootBackCache,"character_hand");
          inChar.lastPartShootBack = undefined;
+      }
+      if(handShootFrontCache.myHandSprite == undefined)
+      {
+         MadnessCharacter.makeSpritePart(inChar,handShootFrontCache,"character_hand");
          inChar.lastPartShootFront = undefined;
       }
 
@@ -5552,11 +5562,13 @@ class MadnessCharacter extends MovieClip
       var isAimingOrFiring:Boolean = (inChar.aimTimer > -1 || _loc2_ != undefined && inChar.rofTimer < _loc2_.myROF + inChar.shootWaitBuffer && (inChar.myStatus == "incap" || inChar.myStatus == "cover" || inChar.myStatus == "idle" || inChar.myStatus == "run" || inChar.myStatus == "backtrack" || inChar.myStatus == "dash" || inChar.myStatus == "tactics"));
 
       // 05/12/2026 dyzqy: Compare raw integrity values here instead of calling Math.ceil every single frame.
-      var curHatInt:Number = inChar.myDataRef.myHat[inChar.myHat].myIntegrity;
-      var curShirtInt:Number = inChar.myDataRef.myShirt[inChar.myShirt].myIntegrity;
+      var hatIntegrity:Number = inChar.myDataRef.myHat[inChar.myHat].myIntegrity;
+      var shirtIntegrity:Number = inChar.myDataRef.myShirt[inChar.myShirt].myIntegrity;
 
-      var needStep1:Boolean = (inChar.lastWeapon != inChar.myWeapon || inChar.lastHeadDamage != inChar.headDamage || inChar.lastHeadSpray != inChar.headSpray || inChar.lastBodyDamage != inChar.bodyDamage || inChar.lastBodySpray != inChar.bodySpray || inChar.lastHat != inChar.myHat || inChar.lastMask != inChar.myMask || inChar.lastMouth != inChar.myMouth || inChar.lastShirt != inChar.myShirt || inChar.lastHatIntegrity != curHatInt || inChar.lastShirtIntegrity != curShirtInt);
-      var needStep2:Boolean = (inChar.lastWeapon != inChar.myWeapon || inChar.lastIsFacingRight != inChar.isFacingRight || inChar.lastFacingOpposite != inChar.facingOpposite || inChar.lastIsReloading != isReloading || inChar.lastBlocking != inChar.blocking);
+      // 06/12/2026 dyzqy: Added a new check to see if hands need to be updated or not(fixes lots of problems related to hand skins)
+      var handsReset:Boolean = (handNoneBackCache != undefined && handNoneBackCache.myHandSprite == undefined) || (handNoneFrontCache != undefined && handNoneFrontCache.myHandSprite == undefined) || (handShootBackCache != undefined && handShootBackCache.myHandSprite == undefined) || (handShootFrontCache != undefined && handShootFrontCache.myHandSprite == undefined);
+      var needStep1:Boolean = (inChar.lastWeapon != inChar.myWeapon || inChar.lastHeadDamage != inChar.headDamage || inChar.lastHeadSpray != inChar.headSpray || inChar.lastBodyDamage != inChar.bodyDamage || inChar.lastBodySpray != inChar.bodySpray || inChar.lastHat != inChar.myHat || inChar.lastMask != inChar.myMask || inChar.lastMouth != inChar.myMouth || inChar.lastShirt != inChar.myShirt || inChar.lastHatIntegrity != hatIntegrity || inChar.lastShirtIntegrity != shirtIntegrity);
+      var needStep2:Boolean = (handsReset || inChar.lastWeapon != inChar.myWeapon || inChar.lastIsFacingRight != inChar.isFacingRight || inChar.lastFacingOpposite != inChar.facingOpposite || inChar.lastIsReloading != isReloading || inChar.lastBlocking != inChar.blocking);
       var needStep3:Boolean = (inChar.lastIsFacingRight != inChar.isFacingRight || inChar.lastFacingOpposite != inChar.facingOpposite || inChar.lastInteractTarget != inChar.interactTarget || inChar.lastMask != inChar.myMask);
       var needStep4:Boolean = (needStep2 || inChar.lastStatus != inChar.myStatus || inChar.lastIsAimingOrFiring != isAimingOrFiring);
 
@@ -5573,8 +5585,8 @@ class MadnessCharacter extends MovieClip
          inChar.lastMask = inChar.myMask;
          inChar.lastMouth = inChar.myMouth;
          inChar.lastShirt = inChar.myShirt;
-         inChar.lastHatIntegrity = curHatInt;
-         inChar.lastShirtIntegrity = curShirtInt;
+         inChar.lastHatIntegrity = hatIntegrity;
+         inChar.lastShirtIntegrity = shirtIntegrity;
       }
       var swappedAnyPart:Boolean = false;
       if(needStep2)
