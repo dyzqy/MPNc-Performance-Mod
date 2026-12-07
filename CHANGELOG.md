@@ -8,3 +8,4 @@
 - Fixed how sometimes damage of body and head are not set correctly for a frame when moving and looking at opposite side & when dying.
 - Fixed shirt/armour frame flashing in certain cases.
 - Fixed zombies having flashing head injuries during menu and gameplay(still other bugs related to zombies).
+- Fixed second hand flashing on some animations and when holding 2 handed weapon.

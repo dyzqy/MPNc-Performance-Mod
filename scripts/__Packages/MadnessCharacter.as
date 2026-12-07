@@ -5569,7 +5569,6 @@ class MadnessCharacter extends MovieClip
       var needStep1:Boolean = (inChar.lastWeapon != inChar.myWeapon || inChar.lastHeadDamage != inChar.headDamage || inChar.lastHeadSpray != inChar.headSpray || inChar.lastBodyDamage != inChar.bodyDamage || inChar.lastBodySpray != inChar.bodySpray || inChar.lastHat != inChar.myHat || inChar.lastMask != inChar.myMask || inChar.lastMouth != inChar.myMouth || inChar.lastShirt != inChar.myShirt || inChar.lastHatIntegrity != hatIntegrity || inChar.lastShirtIntegrity != shirtIntegrity);
       var needStep2:Boolean = (handsReset || inChar.lastWeapon != inChar.myWeapon || inChar.lastIsFacingRight != inChar.isFacingRight || inChar.lastFacingOpposite != inChar.facingOpposite || inChar.lastIsReloading != isReloading || inChar.lastBlocking != inChar.blocking);
       var needStep3:Boolean = (inChar.lastIsFacingRight != inChar.isFacingRight || inChar.lastFacingOpposite != inChar.facingOpposite || inChar.lastInteractTarget != inChar.interactTarget || inChar.lastMask != inChar.myMask);
-      var needStep4:Boolean = (needStep2 || inChar.lastStatus != inChar.myStatus || inChar.lastIsAimingOrFiring != isAimingOrFiring);
 
       if(needStep1)
       {
@@ -5587,25 +5586,17 @@ class MadnessCharacter extends MovieClip
          inChar.lastHatIntegrity = hatIntegrity;
          inChar.lastShirtIntegrity = shirtIntegrity;
       }
-      var swappedAnyPart:Boolean = false;
       if(needStep2)
       {
-         swappedAnyPart = MadnessCharacter.updateWeaponParts(inChar,handNoneFrontCache,handShootFrontCache,handNoneBackCache,handShootBackCache);
+         MadnessCharacter.updateWeaponParts(inChar,handNoneFrontCache,handShootFrontCache,handNoneBackCache,handShootBackCache);
       }
       if(needStep3)
       {
          MadnessCharacter.updateFacing(inChar,headCache);
       }
-      if(needStep4)
-      {
-         MadnessCharacter.updateHandVisibility(inChar,handNoneFrontCache,handShootFrontCache,handNoneBackCache,handShootBackCache);
-      }
-      // 05/12/2026 dyzqy: Only run applyHandSkins when initialized or when a weapon/hand clip actually swapped.
-      if(swappedAnyPart || inChar.handSpriteFrame == undefined)
-      {
-         MadnessCharacter.applyHandSkins(inChar,handNoneFrontCache,handShootFrontCache,handNoneBackCache,handShootBackCache);
-      }
-
+      MadnessCharacter.updateHandVisibility(inChar,handNoneFrontCache,handShootFrontCache,handNoneBackCache,handShootBackCache);
+      MadnessCharacter.applyHandSkins(inChar,handNoneFrontCache,handShootFrontCache,handNoneBackCache,handShootBackCache);
+      
       inChar.lastWeapon = inChar.myWeapon;
       inChar.lastIsFacingRight = inChar.isFacingRight;
       inChar.lastFacingOpposite = inChar.facingOpposite;
