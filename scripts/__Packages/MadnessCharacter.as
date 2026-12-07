@@ -3708,7 +3708,6 @@ class MadnessCharacter extends MovieClip
    }
    function checkAttackHit(inMeleeDir, inMeleeType, inWeapon)
    {
-      // 21/11/2026 dyzqy: From what I understand, this is used to check if a bullet has hit a target. Since there aren't small targets, this could be increased(to lower expensive hit test calculations)
       this.bulletCheckDistance = SwainMath.randomNumber(3, 7);
       var _loc6_ = undefined;
       var _loc22_ = undefined;
@@ -4706,6 +4705,8 @@ class MadnessCharacter extends MovieClip
                inChar.headBaseFrame = headCache._currentframe;
                inChar.lastHeadType = inChar.myDataRef.headType;
             }
+            // 07/12/2026 dyzqy: Set the head sprite frame, because it gets reset the moment you change the animation.
+            headCache.headSprite.gotoAndStop(1 + inChar.headDamage * 5 + inChar.headSpray);
          }
       }
 
@@ -5106,6 +5107,8 @@ class MadnessCharacter extends MovieClip
          if(headCache._currentframe != targetHead)
          {
             headCache.gotoAndStop(targetHead);
+            // 07/12/2026 dyzqy: Set the head sprite frame, because it gets reset the moment you change the animation.
+            headCache.headSprite.gotoAndStop(1 + inChar.headDamage * 5 + inChar.headSpray);
          }
          
          // 23/11/2026 dyzqy: Commented nextFrame(), implemented the bool directly into the gotoAndStop
