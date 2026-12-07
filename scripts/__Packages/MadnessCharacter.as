@@ -5629,11 +5629,31 @@ class MadnessCharacter extends MovieClip
             bodyCache.gotoAndStop(targetBody);
          }
 
-         // 07/12/2026 dyzqy: Gotta change it after changing the body frame!
+         // 07/12/2026 dyzqy: Gotta change the damage and shirt after changing the body frame!
          var targetFrame:Number = 1 + inChar.bodyDamage * 5 + inChar.bodySpray;
          if(bodyCache.bodySprite._currentframe != targetFrame)
          {
             bodyCache.bodySprite.gotoAndStop(targetFrame);
+         }
+
+         if(bodyCache.myShirt._visible)
+         {
+            var shirtObj = inChar.myDataRef.myShirt[inChar.myShirt];
+            if(inChar.lastShirtType != shirtObj.myType || inChar.shirtTypeFrame == undefined)
+            {
+               bodyCache.myShirt.gotoAndStop(shirtObj.myType);
+               inChar.shirtTypeFrame = bodyCache.myShirt._currentframe;
+               inChar.lastShirtType = shirtObj.myType;
+            }
+            else if(bodyCache.myShirt._currentframe != inChar.shirtTypeFrame)
+            {
+               bodyCache.myShirt.gotoAndStop(inChar.shirtTypeFrame);
+            }
+            var shirtIntegrity:Number = Math.ceil(shirtObj.myIntegrity);
+            if(bodyCache.myShirt.inShirt._currentframe != shirtIntegrity)
+            {
+               bodyCache.myShirt.inShirt.gotoAndStop(shirtIntegrity);
+            }
          }
       }
       if(inChar.myAimX != undefined && inChar.myStatus != "recover" && inChar.myStatus != "stun" && inChar.myStatus != "startup" && inChar.myStatus != "magic" && inChar.myHealth > 0)
