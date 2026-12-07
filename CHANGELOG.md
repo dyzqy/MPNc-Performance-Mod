@@ -4,4 +4,5 @@
 - Fixed melee weapons flashing when starting to block whilst walking.
 - Fixed how blocking a melee attacks makes the weapon start flashing.
 - Fixed how some melee attacks make the weapon invisible, and change visibility of the wrong hands, whilst not setting the correct hand skins.
-- Fixed how some animations have the wrong hand skins(switching weapons, holding two handed weapons).
+- Fixed how some animations have the wrong hand skins(switching weapons).
+- Fixed how sometimes damage of body and head are not set correctly for a frame when moving and looking at opposite side & when dying.

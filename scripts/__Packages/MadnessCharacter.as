@@ -4730,19 +4730,6 @@ class MadnessCharacter extends MovieClip
       //    headCache.nextFrame();
       // }
       // 04/12/2026 dyzqy: Moved out sections that need updates every single frame to its own function
-      // 23/11/2026 dyzqy: Commented nextFrame(), implemented the bool directly into the gotoAndStop
-      // 24/11/2026 dyzqy: There is also no need to be running it every single frame, only when it changes!
-      var targetFrame:Number = 1 + inChar.headDamage * 5 + inChar.headSpray;
-      if(headCache.headSprite._currentframe != targetFrame)
-      {
-         headCache.headSprite.gotoAndStop(targetFrame);
-      }
-
-      targetFrame = 1 + inChar.bodyDamage * 5 + inChar.bodySpray;
-      if(bodyCache.bodySprite._currentframe != targetFrame)
-      {
-         bodyCache.bodySprite.gotoAndStop(targetFrame);
-      }
       // var _loc4_ = 0;
       // while(_loc4_ < inChar.headSpray)
       // {
@@ -5119,6 +5106,15 @@ class MadnessCharacter extends MovieClip
          if(headCache._currentframe != targetHead)
          {
             headCache.gotoAndStop(targetHead);
+         }
+         
+         // 23/11/2026 dyzqy: Commented nextFrame(), implemented the bool directly into the gotoAndStop
+         // 24/11/2026 dyzqy: There is also no need to be running it every single frame, only when it changes!
+         // 07/12/2026 dyzqy: Gotta change it after changing the body frame!
+         var targetFrame:Number = 1 + inChar.headDamage * 5 + inChar.headSpray;
+         if(headCache.headSprite._currentframe != targetFrame)
+         {
+            headCache.headSprite.gotoAndStop(targetFrame);
          }
       }
 
@@ -5632,8 +5628,14 @@ class MadnessCharacter extends MovieClip
          {
             bodyCache.gotoAndStop(targetBody);
          }
-      }
 
+         // 07/12/2026 dyzqy: Gotta change it after changing the body frame!
+         var targetFrame:Number = 1 + inChar.bodyDamage * 5 + inChar.bodySpray;
+         if(bodyCache.bodySprite._currentframe != targetFrame)
+         {
+            bodyCache.bodySprite.gotoAndStop(targetFrame);
+         }
+      }
       if(inChar.myAimX != undefined && inChar.myStatus != "recover" && inChar.myStatus != "stun" && inChar.myStatus != "startup" && inChar.myStatus != "magic" && inChar.myHealth > 0)
       {
          var _loc5_ = undefined;
