@@ -983,6 +983,9 @@ class MadnessCharacter extends MovieClip
          targetFrame = "idle";
       }
 
+      // 08/12/2026 dyzqy: Offscreen culling implemented. 
+      MadWorld.updateVisibility(this);
+
       if(targetFrame != undefined && targetFrame != this.lastTargetFrame)
       {
          this.lastTargetFrame = targetFrame;
@@ -3858,14 +3861,10 @@ class MadnessCharacter extends MovieClip
             this.advanceX = SwainMath.get_position(this.targetX,this.targetY,this.bulletRotation + SwainMath.calculate_rotation(this.targetX,this.targetY,this.myAimX,this.myAimY),this.bulletCheckDistance,"x") - this.targetX;
             this.advanceY = SwainMath.get_position(this.targetX,this.targetY,this.bulletRotation + SwainMath.calculate_rotation(this.targetX,this.targetY,this.myAimX,this.myAimY),this.bulletCheckDistance,"y") - this.targetY;
          }
-         // 25711/2026 dyzqy: TODO: Why are we even looping bruh :sob:
-         var _loc17_ = 0;
-         while(_loc17_ < 5)
-         {
-            this.targetX += this.advanceX;
-            this.targetY += this.advanceY;
-            _loc17_ = _loc17_ + 1;
-         }
+         // 08/12/2026 dyzqy: Instead of looping, just add it normally and do multiplication.
+         this.targetX += this.advanceX * 5;
+         this.targetY += this.advanceY * 5;
+
          _loc6_ = false;
          var _loc19_ = 75;
          var _loc5_ = undefined;
@@ -3901,16 +3900,6 @@ class MadnessCharacter extends MovieClip
                }
             }
             i++;
-         }
-         // 05/12/2026 dyzqy: Closer enemies are most likely to be first hit..?
-         //                   This MIGHT be reducing hit RNG?
-         if(this.isFacingRight)
-         {
-            candidates.sortOn("_x", Array.NUMERIC);
-         }
-         else
-         {
-            candidates.sortOn("_x", Array.NUMERIC | Array.DESCENDING);
          }
 
          while(!_loc6_ && this.targetX < this._x + _loc22_ && this.targetX > this._x - _loc22_ && this.targetY < this._y + _loc21_ && this.targetY > - _loc21_)

@@ -612,6 +612,19 @@ class MadWorld extends MovieClip
          this.myBG.nowServing.currentWaveTEXT.text = "Wave " + String(this.nowServingWave);
       }
    }
+   // 08/12/2026 dyzqy: For offscreen culling. This will be very crucial in the future.
+   static function updateVisibility(inMC, inMargin)
+   {
+      if(inMC == undefined) return;  
+      if(inMargin == undefined) inMargin = Math.max(inMC._width, inMC._height);
+      
+      var _loc2_ = inMC._x + MadWorld.thisWorld._x;
+      var _loc3_ = !(_loc2_ < -inMargin || _loc2_ > Stage.width + inMargin);
+      if(inMC._visible != _loc3_)
+      {
+         inMC._visible = _loc3_;
+      }
+   }
    function determineRoom(inX, inY)
    {
       this.pickedRoom = -1;

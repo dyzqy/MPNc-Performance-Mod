@@ -5,9 +5,11 @@
 - Fixed how blocking a melee attacks makes the weapon start flashing.
 - Fixed how some melee attacks make the weapon invisible, and change visibility of the wrong hands, whilst not setting the correct hand skins.
 - Fixed how some animations have the wrong hand skins(switching weapons).
+## 07/12/2026
 - Fixed how sometimes damage of body and head are not set correctly for a frame when moving and looking at opposite side & when dying.
 - Fixed shirt/armour frame flashing in certain cases.
 - Fixed zombies having flashing head injuries during menu and gameplay(still other bugs related to zombies).
 - Fixed second hand flashing on some animations and when holding 2 handed weapon.
 ## 08/12/2026
-- Fixed mouth flashing
+- Fixed mouth flashing.
+- Implemented off-screen culling.

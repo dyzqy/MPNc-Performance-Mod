@@ -53,6 +53,14 @@ AI, even if used as a tool, cannot handle such magnitude of a project either, an
 - ???, In Arena(or maybe all) mode, there is a high FPS drop when near obstacles that can be used to hide.
 - ???, teammates cause lag in level 1-A
 
+<!--## Future Plans
+- Offscreen culling
+  - Disabling of unneeded gotoAndStop()s on invisible objects
+- Polling of effects and objects
+- Prewarning characters before spawning
+- 
+-->
+
 ## Credits
 - **Main Programmer, Project Lead & Idea**: dyzqy
 - **Profiling & Miscellaneous Help**: RinasSam
