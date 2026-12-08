@@ -3915,7 +3915,8 @@ class MadnessCharacter extends MovieClip
 
          while(!_loc6_ && this.targetX < this._x + _loc22_ && this.targetX > this._x - _loc22_ && this.targetY < this._y + _loc21_ && this.targetY > - _loc21_)
          {
-            if(this._parent.bulletWallHit(this.targetX,this.targetY + _loc19_ + SwainMath.randomNumber(-5,5)) && SwainMath.randomNumber(0,_loc2_.mySpread / 2) == 0)
+            // 08/12/2026 dyzqy: Before doing the expensive hitTest, see if the random number generated is good to go through.
+            if(SwainMath.randomNumber(0,_loc2_.mySpread / 2) == 0 && this._parent.bulletWallHit(this.targetX,this.targetY + _loc19_ + SwainMath.randomNumber(-5,5)))
             {
                if(!inWeapon.melee)
                {
@@ -4031,8 +4032,6 @@ class MadnessCharacter extends MovieClip
                                  _loc3_.x = this.targetX;
                                  _loc3_.y = this.targetY;
                                  this._parent.localToGlobal(_loc3_);
-                                 // 22/11/2026 dyzqy: Check the bounding box BEFORE checking the actual bounds
-                                 // 27/11/2026 dyzqy: Removed the fix, TODO: implement a better limiter
                                  if((this.targetEnemy.headDamage <= 3 || this.targetEnemy.myDataRef.bulletEater) && (_loc12_ = this.targetEnemy.mySprite.myHead.myHit.hitTest(_loc3_.x,_loc3_.y,true)) || this.targetEnemy.mySprite.myBody.myHit.hitTest(_loc3_.x,_loc3_.y,true))
                                  {
                                     // 26/11/2026 dyzqy: Commented out! It isn't used at all :thinking:
