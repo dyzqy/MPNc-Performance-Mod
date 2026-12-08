@@ -5109,6 +5109,11 @@ class MadnessCharacter extends MovieClip
             headCache.gotoAndStop(targetHead);
             // 07/12/2026 dyzqy: Set the head sprite frame, because it gets reset the moment you change the animation.
             headCache.headSprite.gotoAndStop(1 + inChar.headDamage * 5 + inChar.headSpray);
+            // 08/12/2026 dyzqy: Fixed the mouth flashing
+            if(headCache.myMouth._visible && inChar.mouthTypeFrame != undefined)
+            {
+               headCache.myMouth.gotoAndStop(inChar.mouthTypeFrame);
+            }
          }
          
          // 23/11/2026 dyzqy: Commented nextFrame(), implemented the bool directly into the gotoAndStop

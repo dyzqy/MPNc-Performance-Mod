@@ -9,3 +9,5 @@
 - Fixed shirt/armour frame flashing in certain cases.
 - Fixed zombies having flashing head injuries during menu and gameplay(still other bugs related to zombies).
 - Fixed second hand flashing on some animations and when holding 2 handed weapon.
+## 08/12/2026
+- Fixed mouth flashing
