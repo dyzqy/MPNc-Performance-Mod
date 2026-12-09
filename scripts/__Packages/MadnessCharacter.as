@@ -319,6 +319,7 @@ class MadnessCharacter extends MovieClip
    var lastTargetFrame:String = undefined;
    var lastOrientation:Boolean;
    var lastOppositeFacing:Boolean;
+   var lastVisibility:Boolean;
    function tick()
    {
       if(this._parent.paused)
@@ -1070,10 +1071,12 @@ class MadnessCharacter extends MovieClip
       {
          this.targetPickup = undefined;
       }
-      if(this.mySpeedDown != 0)
+      // 09/12/2026 dyzqy: if the character was previously invisible, we need to update their depth(Z coordinate)
+      if(this.mySpeedDown != 0 || (this._visible && !this.lastVisibility))
       {
          MadnessCharacter.setMyDepth(this,this._yscale);
       }
+      this.lastVisibility = this._visible;
       if(this.myDataRef.amInvincible)
       {
          this.myHealth = this.myDataRef.myHealthMax;
@@ -4894,8 +4897,9 @@ class MadnessCharacter extends MovieClip
          // }
       }
 
-      headGotoAndStop(inChar, headCache);
-      bodyGotoAndStop(inChar, bodyCache);
+      // 09/12/2026 dyzqy: The functions now handle all of the sprite setting, while the whole function just sets the visibility of each sprite needed for the functions -o-
+      MadnessCharacter.headGotoAndStop(inChar, headCache);
+      MadnessCharacter.bodyGotoAndStop(inChar, bodyCache);
    }
 
    static function updateWeaponParts(inChar, handNoneFrontCache, handShootFrontCache, handNoneBackCache, handShootBackCache)
@@ -5091,59 +5095,9 @@ class MadnessCharacter extends MovieClip
          headCache = inChar.mySprite.myHead.myPart;
       }
 
-      headGotoAndStop(inChar, headCache);
-
-      // var headExtraFrame:Boolean = !inChar.isFacingRight && !inChar.facingOpposite || inChar.isFacingRight && inChar.facingOpposite;
-      // if(headCache != undefined && inChar.headBaseFrame != undefined)
-      // {
-      //    var targetHead:Number = inChar.headBaseFrame + (headExtraFrame ? 1 : 0);
-      //    if(headCache._currentframe != targetHead)
-      //    {
-      //       headCache.gotoAndStop(targetHead);
-      //       // 07/12/2026 dyzqy: Set the head sprite frame, because it gets reset the moment you change the animation.
-      //       headCache.headSprite.gotoAndStop(1 + inChar.headDamage * 5 + inChar.headSpray);
-      //       // 08/12/2026 dyzqy: Fixed the mouth flashing
-      //       if(headCache.myMouth._visible && inChar.mouthTypeFrame != undefined)
-      //       {
-      //          headCache.myMouth.gotoAndStop(inChar.mouthTypeFrame);
-      //       }
-      //    }
-         
-      //    // 23/11/2026 dyzqy: Commented nextFrame(), implemented the bool directly into the gotoAndStop
-      //    // 24/11/2026 dyzqy: There is also no need to be running it every single frame, only when it changes!
-      //    // 07/12/2026 dyzqy: Gotta change it after changing the body frame!
-      //    var targetFrame:Number = 1 + inChar.headDamage * 5 + inChar.headSpray;
-      //    if(headCache.headSprite._currentframe != targetFrame)
-      //    {
-      //       headCache.headSprite.gotoAndStop(targetFrame);
-      //    }
-      // }
-
-      // 05/12/2026 dyzqy: Moved out sections that need updates when changed facing direction
-      if(headCache.myMask._visible)
-      {
-         var maskObj = inChar.myDataRef.myMask[inChar.myMask];
-         if(maskObj != undefined)
-         {
-            var targetMaskFrame:String = maskObj.myType;
-            if(maskObj.flipMe)
-            {
-               if(inChar.isFacingRight)
-               {
-                  targetMaskFrame += "_R";
-               }
-               else
-               {
-                  targetMaskFrame += "_L";
-               }
-            }
-            if(inChar.lastMaskFrame != targetMaskFrame)
-            {
-               headCache.myMask.gotoAndStop(targetMaskFrame);
-               inChar.lastMaskFrame = targetMaskFrame;
-            }
-         }
-      }
+      // 09/12/2026 dyzqy: All sprites that need to be changed are now all in these 2 functions!
+      MadnessCharacter.headGotoAndStop(inChar, headCache);
+      if(inChar._visible && !inChar.lastVisibility) MadnessCharacter.bodyGotoAndStop(inChar,bodyCache);
 
       if(inChar.lastInteractTarget != inChar.interactTarget)
       {
@@ -5566,7 +5520,7 @@ class MadnessCharacter extends MovieClip
       var handsReset:Boolean = (handNoneBackCache != undefined && handNoneBackCache.myHandSprite == undefined) || (handNoneFrontCache != undefined && handNoneFrontCache.myHandSprite == undefined) || (handShootBackCache != undefined && handShootBackCache.myHandSprite == undefined) || (handShootFrontCache != undefined && handShootFrontCache.myHandSprite == undefined);
       var needStep1:Boolean = (inChar.lastWeapon != inChar.myWeapon || inChar.lastHeadDamage != inChar.headDamage || inChar.lastHeadSpray != inChar.headSpray || inChar.lastBodyDamage != inChar.bodyDamage || inChar.lastBodySpray != inChar.bodySpray || inChar.lastHat != inChar.myHat || inChar.lastMask != inChar.myMask || inChar.lastMouth != inChar.myMouth || inChar.lastShirt != inChar.myShirt || inChar.lastHatIntegrity != hatIntegrity || inChar.lastShirtIntegrity != shirtIntegrity);
       var needStep2:Boolean = (handsReset || inChar.lastWeapon != inChar.myWeapon || inChar.lastIsFacingRight != inChar.isFacingRight || inChar.lastFacingOpposite != inChar.facingOpposite || inChar.lastIsReloading != isReloading || inChar.lastBlocking != inChar.blocking);
-      var needStep3:Boolean = (inChar.lastIsFacingRight != inChar.isFacingRight || inChar.lastFacingOpposite != inChar.facingOpposite || inChar.lastInteractTarget != inChar.interactTarget || inChar.lastMask != inChar.myMask);
+      var needStep3:Boolean = ((inChar._visible && !inChar.lastVisibility) || inChar.lastIsFacingRight != inChar.isFacingRight || inChar.lastFacingOpposite != inChar.facingOpposite || inChar.lastInteractTarget != inChar.interactTarget || inChar.lastMask != inChar.myMask);
 
       if(needStep1)
       {
@@ -6074,149 +6028,187 @@ class MadnessCharacter extends MovieClip
    static function headGotoAndStop(inChar, headCache)
    {
       if(!inChar._visible) return;
+      if(inChar.myDataRef.headType == undefined) return;
+      if(headCache == undefined)
+      {
+         headCache = inChar.mySprite.myHead.myPart;
+      }
 
       var _loc1_:Boolean = false;
-      if(headCache != undefined && inChar.myDataRef.headType != undefined)
+      var headExtraFrame:Boolean = !inChar.isFacingRight && !inChar.facingOpposite || inChar.isFacingRight && inChar.facingOpposite;
+      if(inChar.lastHeadType != inChar.myDataRef.headType || inChar.headBaseFrame == undefined)
       {
-         if(inChar.lastHeadType != inChar.myDataRef.headType || inChar.headBaseFrame == undefined)
+         headCache.gotoAndStop(inChar.myDataRef.headType);
+         inChar.headBaseFrame = headCache._currentframe;
+         inChar.lastHeadType = inChar.myDataRef.headType;
+
+         if(headExtraFrame) headCache.nextFrame();
+         _loc1_ = true;
+      }
+      else 
+      {
+         var targetHead:Number = inChar.headBaseFrame + (headExtraFrame ? 1 : 0);
+         if(headCache._currentframe != targetHead) 
          {
-            headCache.gotoAndStop(inChar.myDataRef.headType);
-            // 24/11/2026 dyzqy: Fixed the bug where facing right would have the wrong skins
-            //                   And also the bugs where entering a room/space won't have your skins equipped
-            inChar.headBaseFrame = headCache._currentframe;
-            inChar.lastHeadType = inChar.myDataRef.headType;
-            // 07/12/2026 dyzqy: Set the head sprite frame, because it gets reset the moment you change the animation.
-            headCache.headSprite.gotoAndStop(1 + inChar.headDamage * 5 + inChar.headSpray);
+            headCache.gotoAndStop(targetHead);
             _loc1_ = true;
          }
       }
 
-      if(_loc1_)
+      var targetFrame:Number = 1 + inChar.headDamage * 5 + inChar.headSpray;
+      if(headCache.headSprite._currentframe != targetFrame || _loc1_)
       {
-         if(headCache.myHat._visible && headCache.myHat2._visible)
+         headCache.headSprite.gotoAndStop(targetFrame);
+      }
+
+      if(headCache.myHat._visible || headCache.myHat2._visible)
+      {
+         var hatObj = inChar.myDataRef.myHat[inChar.myHat];
+         if(inChar.lastHatType != hatObj.myType || inChar.hatTypeFrame == undefined)
          {
-            var hatObj = inChar.myDataRef.myHat[inChar.myHat];
-            if(inChar.lastHatType != hatObj.myType || inChar.hatTypeFrame == undefined)
+            headCache.myHat.gotoAndStop(hatObj.myType);
+            headCache.myHat2.gotoAndStop(hatObj.myType);
+            inChar.hatTypeFrame = headCache.myHat._currentframe;
+            inChar.lastHatType = hatObj.myType;
+         }
+         else
+         {
+            if(headCache.myHat._currentframe != inChar.hatTypeFrame)
             {
-               headCache.myHat.gotoAndStop(hatObj.myType);
-               headCache.myHat2.gotoAndStop(hatObj.myType);
-               inChar.hatTypeFrame = headCache.myHat._currentframe;
-               inChar.lastHatType = hatObj.myType;
+               headCache.myHat.gotoAndStop(inChar.hatTypeFrame);
             }
-            else
+            if(headCache.myHat2._currentframe != inChar.hatTypeFrame)
             {
-               if(headCache.myHat._currentframe != inChar.hatTypeFrame)
-               {
-                  headCache.myHat.gotoAndStop(inChar.hatTypeFrame);
-               }
-               if(headCache.myHat2._currentframe != inChar.hatTypeFrame)
-               {
-                  headCache.myHat2.gotoAndStop(inChar.hatTypeFrame);
-               }
-            }
-            var hatIntegrity:Number = Math.ceil(hatObj.myIntegrity);
-            if(headCache.myHat.inHat._currentframe != hatIntegrity)
-            {
-               headCache.myHat.inHat.gotoAndStop(hatIntegrity);
-            }
-            if(headCache.myHat2.inHat._currentframe != hatIntegrity)
-            {
-               headCache.myHat2.inHat.gotoAndStop(hatIntegrity);
+               headCache.myHat2.gotoAndStop(inChar.hatTypeFrame);
             }
          }
-         if(headCache.myMouth._visible)
+         var hatIntegrity:Number = Math.ceil(hatObj.myIntegrity);
+         if(headCache.myHat.inHat._currentframe != hatIntegrity)
          {
-            var mouthObj = inChar.myDataRef.myMouth[inChar.myMouth];
-            if(inChar.lastMouthType != mouthObj.myType || inChar.mouthTypeFrame == undefined)
-            {
-               headCache.myMouth.gotoAndStop(mouthObj.myType);
-               inChar.mouthTypeFrame = headCache.myMouth._currentframe;
-               inChar.lastMouthType = mouthObj.myType;
-            }
-            else if(headCache.myMouth._currentframe != inChar.mouthTypeFrame)
-            {
-               headCache.myMouth.gotoAndStop(inChar.mouthTypeFrame);
-            }
+            headCache.myHat.inHat.gotoAndStop(hatIntegrity);
          }
-      
-         if(headCache.myMask._visible)
+         if(headCache.myHat2.inHat._currentframe != hatIntegrity)
          {
-            var maskObj = inChar.myDataRef.myMask[inChar.myMask];
-            if(maskObj != undefined)
+            headCache.myHat2.inHat.gotoAndStop(hatIntegrity);
+         }
+      }
+
+      if(headCache.myMouth._visible)
+      {
+         var mouthObj = inChar.myDataRef.myMouth[inChar.myMouth];
+         if(inChar.lastMouthType != mouthObj.myType || inChar.mouthTypeFrame == undefined)
+         {
+            headCache.myMouth.gotoAndStop(mouthObj.myType);
+            inChar.mouthTypeFrame = headCache.myMouth._currentframe;
+            inChar.lastMouthType = mouthObj.myType;
+         }
+         else if(_loc1_ || headCache.myMouth._currentframe != inChar.mouthTypeFrame)
+         {
+            headCache.myMouth.gotoAndStop(inChar.mouthTypeFrame);
+         }
+      }
+   
+      if(headCache.myMask._visible)
+      {
+         var maskObj = inChar.myDataRef.myMask[inChar.myMask];
+         if(maskObj != undefined)
+         {
+            var targetMaskFrame:String = maskObj.myType;
+            if(maskObj.flipMe)
             {
-               var targetMaskFrame:String = maskObj.myType;
-               if(maskObj.flipMe)
+               if(inChar.isFacingRight)
                {
-                  if(inChar.isFacingRight)
-                  {
-                     targetMaskFrame += "_R";
-                  }
-                  else
-                  {
-                     targetMaskFrame += "_L";
-                  }
+                  targetMaskFrame += "_R";
                }
+               else
+               {
+                  targetMaskFrame += "_L";
+               }
+            }
+            if(inChar.lastMaskFrame != targetMaskFrame)
+            {
                headCache.myMask.gotoAndStop(targetMaskFrame);
                inChar.lastMaskFrame = targetMaskFrame;
             }
          }
-      }
+      }  
    }
    static function bodyGotoAndStop(inChar, bodyCache)
    {
       if(!inChar._visible) return;
-
+      if(bodyCache == undefined)
+      {
+         bodyCache = inChar.mySprite.myBody.myPart;
+      }
+      
       var _loc1_:Boolean = false;
       var _loc2_ = inChar.myDataRef.myWeapons[inChar.myWeapon];
-
       var bodyExtraFrame:Boolean = !inChar.isFacingRight || inChar.isFacingRight && _loc2_.twoHand && (inChar.myAimX <= inChar._x && inChar.isFacingRight || inChar.myAimX >= inChar._x && !inChar.isFacingRight) && inChar.reloadTimer == -1;
-      if(bodyCache != undefined && inChar.bodyBaseFrame != undefined)
+      if(inChar.lastBodyType != inChar.myDataRef.bodyType || inChar.bodyBaseFrame == undefined)
       {
-         var targetFrame:Number = inChar.bodyBaseFrame + (bodyExtraFrame ? 1 : 0);
-         
-         bodyCache.gotoAndStop(targetFrame);
-         bodyCache.bodySprite.gotoAndStop(1 + inChar.bodyDamage * 5 + inChar.bodySpray);
+         bodyCache.gotoAndStop(inChar.myDataRef.bodyType);
+         inChar.bodyBaseFrame = bodyCache._currentframe;
+         inChar.lastBodyType = inChar.myDataRef.bodyType;
+
+         if(bodyExtraFrame) bodyCache.nextFrame();
+         if(bodyCache.teamColor._visible) bodyCache.teamColor.gotoAndStop("green");
          _loc1_ = true;
       }
-
-      if(_loc1_)
+      else
       {
-         if(bodyCache.teamColor._visible) bodyCache.teamColor.gotoAndStop("green");
+         var targetFrame:Number = inChar.bodyBaseFrame + (bodyExtraFrame ? 1 : 0);
+         if(bodyCache._currentframe != targetFrame)
+         {
+            bodyCache.gotoAndStop(targetFrame);
+            if(bodyCache.teamColor._visible) bodyCache.teamColor.gotoAndStop("green");
 
-         if(bodyCache.myShirt._visible)
-         {
-            var shirtObj = inChar.myDataRef.myShirt[inChar.myShirt];
-            if(inChar.lastShirtType != shirtObj.myType || inChar.shirtTypeFrame == undefined)
-            {
-               bodyCache.myShirt.gotoAndStop(shirtObj.myType);
-               inChar.shirtTypeFrame = bodyCache.myShirt._currentframe;
-               inChar.lastShirtType = shirtObj.myType;
-            }
-            else if(bodyCache.myShirt._currentframe != inChar.shirtTypeFrame)
-            {
-               bodyCache.myShirt.gotoAndStop(inChar.shirtTypeFrame);
-            }
-            var shirtIntegrity:Number = Math.ceil(shirtObj.myIntegrity);
-            if(bodyCache.myShirt.inShirt._currentframe != shirtIntegrity)
-            {
-               bodyCache.myShirt.inShirt.gotoAndStop(shirtIntegrity);
-            }
+            _loc1_ = true;
          }
+      }
 
-         if(bodyCache.myBackup._visible)
+      var targetFrame:Number = 1 + inChar.bodyDamage * 5 + inChar.bodySpray;
+      if(bodyCache.bodySprite._currentframe != targetFrame || _loc1_) bodyCache.bodySprite.gotoAndStop(targetFrame);
+
+
+      if(bodyCache.myShirt._visible)
+      {
+         var shirtObj = inChar.myDataRef.myShirt[inChar.myShirt];
+         if(inChar.lastShirtType != shirtObj.myType || inChar.shirtTypeFrame == undefined)
          {
-            if(inChar.lastBackupType != backupWeapon.myType)
-            {
-               bodyCache.myBackup.gotoAndStop(backupWeapon.myType);
-               inChar.lastBackupType = backupWeapon.myType;
-            }
+            bodyCache.myShirt.gotoAndStop(shirtObj.myType);
+            inChar.shirtTypeFrame = bodyCache.myShirt._currentframe;
+            inChar.lastShirtType = shirtObj.myType;
          }
-         if(inChar.lastBackupWeapon != backupWeapon)
+         else if(bodyCache.myShirt._currentframe != inChar.shirtTypeFrame)
          {
-            bodyCache.myBackup.myGun = backupWeapon;
-            ItemGenerator.setItemSprite(bodyCache.myBackup.mySprite,backupWeapon);
-            inChar.lastBackupWeapon = backupWeapon;
+            bodyCache.myShirt.gotoAndStop(inChar.shirtTypeFrame);
          }
+         var shirtIntegrity:Number = Math.ceil(shirtObj.myIntegrity);
+         if(bodyCache.myShirt.inShirt._currentframe != shirtIntegrity)
+         {
+            bodyCache.myShirt.inShirt.gotoAndStop(shirtIntegrity);
+         }
+      }
+
+      var _loc3_ = undefined;
+      if(inChar.myWeapon == 0) _loc3_ = 1;
+      else if(inChar.myWeapon == 1) _loc3_ = 0;
+      else if(inChar.myWeapon == 2) _loc3_ = 99;
+      
+      var backupWeapon = inChar.myDataRef.myWeapons[_loc3_];
+      if(bodyCache.myBackup._visible)
+      {
+         if(inChar.lastBackupType != backupWeapon.myType)
+         {
+            bodyCache.myBackup.gotoAndStop(backupWeapon.myType);
+            inChar.lastBackupType = backupWeapon.myType;
+         }
+      }
+      if(inChar.lastBackupWeapon != backupWeapon)
+      {
+         bodyCache.myBackup.myGun = backupWeapon;
+         ItemGenerator.setItemSprite(bodyCache.myBackup.mySprite,backupWeapon);
+         inChar.lastBackupWeapon = backupWeapon;
       }
    }
    
@@ -6282,7 +6274,7 @@ class MadnessCharacter extends MovieClip
    static function setMyDepth(inMC, inNum)
    {
       // 09/12/2026 dyzqy: No need to update the z value if offscreen! Should save some ms
-      if(!inMc._visible) return;
+      if(!inMC._visible) return;
       
       var _loc2_ = 1;
       if(inMC.myDataRef.myScale != undefined)

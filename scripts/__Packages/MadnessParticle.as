@@ -148,6 +148,8 @@ class MadnessParticle extends MovieClip
       {
          this.killMe();
       }
+      // 09/12/2026 dyzqy: Implemented off-screen culling for particles.
+      MadWorld.updateVisibility(this);
       this.lifespan = this.lifespan + 1;
       this.slowmoSpeedMod = 0.4 + 0.6 * _root.myGameSpeed;
       this._x += this.xSpeed * this.slowmoSpeedMod;
