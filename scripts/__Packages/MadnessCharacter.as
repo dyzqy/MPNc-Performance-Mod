@@ -6073,7 +6073,7 @@ class MadnessCharacter extends MovieClip
    //                   Because in the end, when you change the frame of headcache, you need to update the frames all children accordingly. 
    static function headGotoAndStop(inChar, headCache)
    {
-      if(!this._visible) return;
+      if(!inChar._visible) return;
 
       var _loc1_:Boolean = false;
       if(headCache != undefined && inChar.myDataRef.headType != undefined)
@@ -6095,6 +6095,7 @@ class MadnessCharacter extends MovieClip
       {
          if(headCache.myHat._visible && headCache.myHat2._visible)
          {
+            var hatObj = inChar.myDataRef.myHat[inChar.myHat];
             if(inChar.lastHatType != hatObj.myType || inChar.hatTypeFrame == undefined)
             {
                headCache.myHat.gotoAndStop(hatObj.myType);
@@ -6125,6 +6126,7 @@ class MadnessCharacter extends MovieClip
          }
          if(headCache.myMouth._visible)
          {
+            var mouthObj = inChar.myDataRef.myMouth[inChar.myMouth];
             if(inChar.lastMouthType != mouthObj.myType || inChar.mouthTypeFrame == undefined)
             {
                headCache.myMouth.gotoAndStop(mouthObj.myType);
@@ -6160,11 +6162,13 @@ class MadnessCharacter extends MovieClip
          }
       }
    }
-   static function bodyGotoAndStop(inChar, headCache)
+   static function bodyGotoAndStop(inChar, bodyCache)
    {
-      if(!this._visible) return;
+      if(!inChar._visible) return;
 
       var _loc1_:Boolean = false;
+      var _loc2_ = inChar.myDataRef.myWeapons[inChar.myWeapon];
+
       var bodyExtraFrame:Boolean = !inChar.isFacingRight || inChar.isFacingRight && _loc2_.twoHand && (inChar.myAimX <= inChar._x && inChar.isFacingRight || inChar.myAimX >= inChar._x && !inChar.isFacingRight) && inChar.reloadTimer == -1;
       if(bodyCache != undefined && inChar.bodyBaseFrame != undefined)
       {
@@ -6278,7 +6282,8 @@ class MadnessCharacter extends MovieClip
    static function setMyDepth(inMC, inNum)
    {
       // 09/12/2026 dyzqy: No need to update the z value if offscreen! Should save some ms
-      if(!this._visible) return;
+      if(!inMc._visible) return;
+      
       var _loc2_ = 1;
       if(inMC.myDataRef.myScale != undefined)
       {
