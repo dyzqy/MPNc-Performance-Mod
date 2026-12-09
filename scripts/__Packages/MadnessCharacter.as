@@ -6211,7 +6211,6 @@ class MadnessCharacter extends MovieClip
          inChar.lastBackupWeapon = backupWeapon;
       }
    }
-   
    static function setPerspectiveScale(inX, inY, inRoom)
    {
       var _loc5_ = 100;
@@ -7035,7 +7034,14 @@ class MadnessCharacter extends MovieClip
          this.resurrectFlashTimer = 30;
          this.myColor = new Color(this);
          this.resurrectFlashColor = [10,10,10];
-         MadnessCharacter.adjustSprite();
+
+         // 09/12/2026 dyzqy: Fixed normal characters turning into zombies having visual bugs(such as wrong hand color).
+         this.handSpriteFrame = undefined;
+         this.handOpenFrame = undefined;
+         this.handBackOpenFrame = undefined;
+         this.handFrontOpenFrame = undefined;
+
+         MadnessCharacter.adjustSprite(this);
          this.playSound("zombieres");
       }
       else

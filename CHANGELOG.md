@@ -17,3 +17,5 @@
 - Implemented smart culling on characters, where non-needed gotoAndStops do not run at all when the unit is invisible.
 - Implemented off-screen culling for non-rasterized particles.
 - Characters/Particles off-screen will not have their z value modified.
+- Fixed converted zombies having wrong hand sprite skin.
+- Fixed obstacles(like spikes) not updating their frames.

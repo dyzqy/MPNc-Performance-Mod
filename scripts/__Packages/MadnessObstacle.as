@@ -81,38 +81,34 @@ class MadnessObstacle extends MovieClip
 
       // 08/12/2026 dyzqy: Offscreen culling implemented. 
       MadWorld.updateVisibility(this);
-      // 08/12/2026 dyzqy: No need to change frames if you don't even see it...
-      if(!this._visible)
+      // 28/11/2026 dyzqy: Limited gotoAndStop calls to only when they are needed. 
+      if(!this.amCover)
       {
-         // 28/11/2026 dyzqy: Limited gotoAndStop calls to only when they are needed. 
-         if(!this.amCover)
+         if(this.myDataRef.noClip)
          {
-            if(this.myDataRef.noClip)
+            // 06/12/2026 dyzqy: Fixed oversight
+            if(this.mySprite._currentframe != 2)
             {
-               // 06/12/2026 dyzqy: Fixed oversight
-               if(this.mySprite._currentframe != 2)
-               {
-                  // 28/11/2026 dyzqy: You only need to set the frame when the sprite is visible
-                  this.mySprite.gotoAndStop(2);
-               }
-               if(this.myDataRef.alreadyClosed && this.mySprite._visible)
-               {
-                  this.mySprite._visible = false;
-               }
+               // 28/11/2026 dyzqy: You only need to set the frame when the sprite is visible
+               this.mySprite.gotoAndStop(2);
             }
-            else if(this.mySprite._currentframe != 1)
+            if(this.myDataRef.alreadyClosed && this.mySprite._visible)
             {
-               this.mySprite.gotoAndStop(1);
+               this.mySprite._visible = false;
             }
          }
-         else if(this.myHealth <= 0)
+         else if(this.mySprite._currentframe != 1)
          {
-            if(this.mySprite._currentframe != 3) this.mySprite.gotoAndStop(3);
+            this.mySprite.gotoAndStop(1);
          }
-         else if(this.myHealth < this.myHealthMax * 0.5)
-         {
-            if(this.mySprite._currentframe != 2) this.mySprite.gotoAndStop(2);
-         }
+      }
+      else if(this.myHealth <= 0)
+      {
+         if(this.mySprite._currentframe != 3) this.mySprite.gotoAndStop(3);
+      }
+      else if(this.myHealth < this.myHealthMax * 0.5)
+      {
+         if(this.mySprite._currentframe != 2) this.mySprite.gotoAndStop(2);
       }
       this.myDataRef.myHealth = this.myHealth;
       this.myDataRef.myHoles = this.myHoles;
