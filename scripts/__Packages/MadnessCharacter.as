@@ -5382,6 +5382,37 @@ class MadnessCharacter extends MovieClip
          inChar.handSpriteFrame = handNoneBackCache.myHandSprite.myHand._currentframe;
       }
 
+      // 10/12/2026 dyzqy: Fixed zombies start-up animation having wrong hand skin caused by cached frame being undefined.
+      if(inChar.handSpriteFrame == undefined && (inChar.mySprite.myHand != undefined || inChar.mySprite.myHand2 != undefined))
+      {
+         if(inChar.mySprite.myHand != undefined)
+         {
+            inChar.mySprite.myHand.gotoAndStop(inChar.myDataRef.handType);
+            inChar.mySprite.myHand.myHand.gotoAndStop(inChar.myDataRef.handType);
+            if(inChar.mySprite.myHand.myHand._currentframe != undefined)
+            {
+               inChar.handSpriteFrame = inChar.mySprite.myHand.myHand._currentframe;
+            }
+            else
+            {
+               inChar.handSpriteFrame = inChar.mySprite.myHand._currentframe;
+            }
+         }
+         else
+         {
+            inChar.mySprite.myHand2.gotoAndStop(inChar.myDataRef.handType);
+            inChar.mySprite.myHand2.myHand.gotoAndStop(inChar.myDataRef.handType);
+            if(inChar.mySprite.myHand2.myHand._currentframe != undefined)
+            {
+               inChar.handSpriteFrame = inChar.mySprite.myHand2.myHand._currentframe;
+            }
+            else
+            {
+               inChar.handSpriteFrame = inChar.mySprite.myHand2._currentframe;
+            }
+         }
+      }
+
       // 05/12/2026 dyzqy: Skip clips whose myHandSprite or myGun is undefined after "remove" so we don't waste AVM1 lookups.
       if(handNoneBackCache.myHandSprite != undefined)
       {

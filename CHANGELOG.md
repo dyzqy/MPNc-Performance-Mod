@@ -21,3 +21,4 @@
 - Fixed obstacles(like spikes) not updating their frames.
 ## 10/12/2026 
 - Fixed a bug where NaN headSpray value caused the head injuries of zombies(and rarely of normal units) to flash.
+- Fixed zombies start-up animation having wrong hand skin caused by cached frame being undefined.
