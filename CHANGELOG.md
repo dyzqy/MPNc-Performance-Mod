@@ -19,3 +19,5 @@
 - Characters/Particles off-screen will not have their z value modified.
 - Fixed converted zombies having wrong hand sprite skin.
 - Fixed obstacles(like spikes) not updating their frames.
+## 10/12/2026 
+- Fixed a bug where NaN headSpray value caused the head injuries of zombies(and rarely of normal units) to flash.

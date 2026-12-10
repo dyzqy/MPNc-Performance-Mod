@@ -5088,11 +5088,15 @@ class MadnessCharacter extends MovieClip
    }
 
    // 05/12/2026 dyzqy: For things that are side dependant, and need to run occasionally, rather than every frame or when absolutely needed.
-   static function updateFacing(inChar, headCache)
+   static function updateFacing(inChar, headCache, bodyCache)
    {
       if(headCache == undefined)
       {
          headCache = inChar.mySprite.myHead.myPart;
+      }
+      if(bodyCache == undefined)
+      {
+         bodyCache = inChar.mySprite.myBody.myPart;
       }
 
       // 09/12/2026 dyzqy: All sprites that need to be changed are now all in these 2 functions!
@@ -5544,7 +5548,7 @@ class MadnessCharacter extends MovieClip
       }
       if(needStep3)
       {
-         MadnessCharacter.updateFacing(inChar,headCache);
+         MadnessCharacter.updateFacing(inChar,headCache,bodyCache);
       }
       MadnessCharacter.updateHandVisibility(inChar,handNoneFrontCache,handShootFrontCache,handNoneBackCache,handShootBackCache);
       MadnessCharacter.applyHandSkins(inChar,handNoneFrontCache,handShootFrontCache,handNoneBackCache,handShootBackCache);
@@ -5986,7 +5990,7 @@ class MadnessCharacter extends MovieClip
       var handShootBackCache = inChar.mySprite.handShoot_back;
 
       MadnessCharacter.updateWeaponParts(inChar,handNoneFrontCache,handShootFrontCache,handNoneBackCache,handShootBackCache);
-      MadnessCharacter.updateFacing(inChar,headCache);
+      MadnessCharacter.updateFacing(inChar,headCache,bodyCache);
       MadnessCharacter.updateHandVisibility(inChar,handNoneFrontCache,handShootFrontCache,handNoneBackCache,handShootBackCache);
       MadnessCharacter.applyHandSkins(inChar,handNoneFrontCache,handShootFrontCache,handNoneBackCache,handShootBackCache);
 
@@ -6019,7 +6023,7 @@ class MadnessCharacter extends MovieClip
       var handNoneBackCache = inChar.mySprite.handNone_back;
       var handShootBackCache = inChar.mySprite.handShoot_back;
 
-      MadnessCharacter.updateFacing(inChar,headCache);
+      MadnessCharacter.updateFacing(inChar,headCache,bodyCache);
       MadnessCharacter.updateHandVisibility(inChar,handNoneFrontCache,handShootFrontCache,handNoneBackCache,handShootBackCache);
       MadnessCharacter.applyHandSkins(inChar,handNoneFrontCache,handShootFrontCache,handNoneBackCache,handShootBackCache);
    }
@@ -6056,6 +6060,9 @@ class MadnessCharacter extends MovieClip
       }
 
       var targetFrame:Number = 1 + inChar.headDamage * 5 + inChar.headSpray;
+      // 10/12/2026 dyzqy: Fixed a bug where NaN headSpray value caused the head injuries of zombies(and rarely of normal units) to flash
+      if(isNaN(targetFrame)) targetFrame = 1;
+
       if(headCache.headSprite._currentframe != targetFrame || _loc1_)
       {
          headCache.headSprite.gotoAndStop(targetFrame);
@@ -6167,8 +6174,10 @@ class MadnessCharacter extends MovieClip
       }
 
       var targetFrame:Number = 1 + inChar.bodyDamage * 5 + inChar.bodySpray;
-      if(bodyCache.bodySprite._currentframe != targetFrame || _loc1_) bodyCache.bodySprite.gotoAndStop(targetFrame);
+      // 10/12/2026 dyzqy: Fixed a bug where NaN headSpray value caused the head injuries of zombies(and rarely of normal units) to flash
+      if(isNaN(targetFrame)) targetFrame = 1;
 
+      if(bodyCache.bodySprite._currentframe != targetFrame || _loc1_) bodyCache.bodySprite.gotoAndStop(targetFrame);
 
       if(bodyCache.myShirt._visible)
       {
