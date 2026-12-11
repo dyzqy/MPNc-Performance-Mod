@@ -26,3 +26,7 @@
 ## 11/12/2026
 - Fixed flashing second hand in menus when holding a 2 handed gun. 
 # 1.3.0
+## 11/12/2026
+- Fixed a bug that caused continous search of colliders even if not needed to.
+- Caching the correct body parts rather than everything.
+- Changed some setting from null to deleting it entirely.

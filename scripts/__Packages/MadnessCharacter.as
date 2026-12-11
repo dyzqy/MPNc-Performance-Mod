@@ -547,7 +547,8 @@ class MadnessCharacter extends MovieClip
             _loc2_ = _loc2_ + 1;
          }
       }
-      if(!this.targetLock && !this.targetApproach && this.myStatus != "dodge" && this.myRoster == MadnessRoster.playerRoster && (this.mySpeedRight != 0 || this.mySpeedLeft != 0))
+      // 11/12/2026 dyzqy: Fixed a bug that caused continous search of colliders even if not needed to.
+      if(!this.targetLock && !this.targetApproach && this.myStatus != "dodge" && this.myRoster == MadnessRoster.playerRoster && (this.mySpeedRight != 0 || this.mySpeedDown != 0))
       {
          _loc2_ = 0;
          while(_loc2_ < this._parent.noColliders.length)
@@ -1086,7 +1087,8 @@ class MadnessCharacter extends MovieClip
       {
          if(this.mySprite._currentframe == this.mySprite._totalframes)
          {
-            this.mySprite.onEnterFrame = null;
+            // 11/12/2026 dyzqy: Deleting instead of making it null is the actual right approach.
+            delete this.mySprite.onEnterFrame;
             this.killMe();
             if(this.amPlayer)
             {
@@ -4530,7 +4532,9 @@ class MadnessCharacter extends MovieClip
             inContainer.partSprite._visible = false;
             inContainer.myPart._x = 0;
             inContainer.myPart._y = 0;
-            inContainer.myPart.cacheAsBitmap = true;
+            // 11/12/2026 dyzqy: Only cache the body rather than everything(was causing some FPS drops when switching weapons)
+            inContainer.myPart.bodySprite.cacheAsBitmap = true;
+            inContainer.myPart.headSprite.cacheAsBitmap = true;
          }
          else if(inID == "remove3")
          {
