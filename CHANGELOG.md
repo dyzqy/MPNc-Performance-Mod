@@ -1,3 +1,4 @@
+# 1.2.0 
 ## 06/12/2026 
 - Fixed wounds randomly flashing.
 - Newly made parts of the body are cached as bitmaps.
@@ -22,3 +23,6 @@
 ## 10/12/2026 
 - Fixed a bug where NaN headSpray value caused the head injuries of zombies(and rarely of normal units) to flash.
 - Fixed zombies start-up animation having wrong hand skin caused by cached frame being undefined.
+## 11/12/2026
+- Fixed flashing second hand in menus when holding a 2 handed gun. 
+# 1.3.0

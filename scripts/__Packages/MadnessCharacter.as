@@ -4562,6 +4562,9 @@ class MadnessCharacter extends MovieClip
                inContainer.stop();
                inContainer.myGun.myID = inID;
                inContainer.myGun.stop();
+               // 11/12/2026 dyzqy: Fixed flashing second hand in menus when holding a 2 handed gun. 
+               inContainer.myGun.myHand.stop();
+               inContainer.myGun.myHand2.stop();
                inContainer.myHand._visible = false;
                inContainer.myHandSprite._visible = false;
                inContainer.myGun._x = - inContainer.myGun.myHand._x;
@@ -5323,6 +5326,7 @@ class MadnessCharacter extends MovieClip
 
    static function applyHandSkins(inChar, handNoneFrontCache, handShootFrontCache, handNoneBackCache, handShootBackCache)
    {
+      if(!inChar._visible) return;
       if(handNoneFrontCache == undefined)
       {
          handNoneFrontCache = inChar.mySprite.handNone_front;
@@ -5412,9 +5416,8 @@ class MadnessCharacter extends MovieClip
             }
          }
       }
-
       // 05/12/2026 dyzqy: Skip clips whose myHandSprite or myGun is undefined after "remove" so we don't waste AVM1 lookups.
-      if(handNoneBackCache.myHandSprite != undefined)
+      if(handNoneBackCache.myHandSprite != undefined && handNoneBackCache.myHandSprite._visible)
       {
          if(handNoneBackCache.myHandSprite._currentframe != inChar.handBackOpenFrame)
          {
@@ -5425,7 +5428,7 @@ class MadnessCharacter extends MovieClip
             handNoneBackCache.myHandSprite.myHand.gotoAndStop(inChar.handSpriteFrame);
          }
       }
-      if(handNoneBackCache.myGun != undefined)
+      if(handNoneBackCache.myGun != undefined && handNoneBackCache.myGun._visible)
       {
          if(handNoneBackCache.myGun.myHand._currentframe != inChar.handSpriteFrame)
          {
@@ -5437,7 +5440,7 @@ class MadnessCharacter extends MovieClip
          }
       }
 
-      if(handNoneFrontCache.myHandSprite != undefined)
+      if(handNoneFrontCache.myHandSprite != undefined && handNoneFrontCache.myHandSprite._visible)
       {
          if(handNoneFrontCache.myHandSprite._currentframe != inChar.handFrontOpenFrame)
          {
@@ -5448,7 +5451,7 @@ class MadnessCharacter extends MovieClip
             handNoneFrontCache.myHandSprite.myHand.gotoAndStop(inChar.handSpriteFrame);
          }
       }
-      if(handNoneFrontCache.myGun != undefined)
+      if(handNoneFrontCache.myGun != undefined &&  handNoneFrontCache.myGun._visible)
       {
          if(handNoneFrontCache.myGun.myHand._currentframe != inChar.handSpriteFrame)
          {
@@ -5460,7 +5463,7 @@ class MadnessCharacter extends MovieClip
          }
       }
 
-      if(handShootBackCache.myHandSprite != undefined)
+      if(handShootBackCache.myHandSprite != undefined && handShootBackCache.myHandSprite._visible)
       {
          if(handShootBackCache.myHandSprite._currentframe != inChar.handBackOpenFrame)
          {
@@ -5471,7 +5474,7 @@ class MadnessCharacter extends MovieClip
             handShootBackCache.myHandSprite.myHand.gotoAndStop(inChar.handSpriteFrame);
          }
       }
-      if(handShootBackCache.myGun != undefined)
+      if(handShootBackCache.myGun != undefined && handShootBackCache.myGun._visible)
       {
          if(handShootBackCache.myGun.myHand._currentframe != inChar.handSpriteFrame)
          {
@@ -5483,7 +5486,7 @@ class MadnessCharacter extends MovieClip
          }
       }
 
-      if(handShootFrontCache.myHandSprite != undefined)
+      if(handShootFrontCache.myHandSprite != undefined && handShootFrontCache.myHandSprite._visible)
       {
          if(handShootFrontCache.myHandSprite._currentframe != inChar.handFrontOpenFrame)
          {
@@ -5494,7 +5497,7 @@ class MadnessCharacter extends MovieClip
             handShootFrontCache.myHandSprite.myHand.gotoAndStop(inChar.handSpriteFrame);
          }
       }
-      if(handShootFrontCache.myGun != undefined)
+      if(handShootFrontCache.myGun != undefined && handShootFrontCache.myGun._visible)
       {
          if(handShootFrontCache.myGun.myHand._currentframe != inChar.handSpriteFrame)
          {
@@ -5506,7 +5509,7 @@ class MadnessCharacter extends MovieClip
          }
       }
 
-      if(inChar.mySprite.myHand != undefined)
+      if(inChar.mySprite.myHand != undefined && inChar.mySprite.myHand._visible)
       {
          if(inChar.mySprite.myHand._currentframe != inChar.handSpriteFrame)
          {
@@ -5518,7 +5521,7 @@ class MadnessCharacter extends MovieClip
          }
       }
 
-      if(inChar.mySprite.myHand2 != undefined)
+      if(inChar.mySprite.myHand2 != undefined && inChar.mySprite.myHand2._visible)
       {
          if(inChar.mySprite.myHand2._currentframe != inChar.handSpriteFrame)
          {
