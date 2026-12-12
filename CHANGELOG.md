@@ -30,3 +30,7 @@
 - Fixed a bug that caused continous search of colliders even if not needed to.
 - Caching the correct body parts rather than everything.
 - Changed some setting from null to deleting it entirely.
+## 12/12/2026 
+- Disabled some unnecessary mouse click checks.
+- Tacbar is now invisile rather than having alpha set to 0.
+- Replaced many new Object()s with a single static Object. Should lower the GC.
