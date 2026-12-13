@@ -34,3 +34,9 @@
 - Disabled some unnecessary mouse click checks.
 - Tacbar is now invisile rather than having alpha set to 0.
 - Replaced many new Object()s with a single static Object. Should lower the GC.
+- Instead of having multiple onEnterFrame instances for MadnessParticle, having MadWorld handle everything is much simpler.
+## 13/12/2026
+- Added a variable called updateFunction for particles and characters, which is set in the places where onEnterFrame was being set.
+- Disabled smoothing for dead bodies. Caused unnecessary filters that ate at CPU time.
+- Disabled head caching.
+- Fixed infinite rotation change for bodies caused by recoil.

@@ -36,11 +36,17 @@ class MadnessParticle extends MovieClip
    var collectible = false;
    var finished = false;
    var hookRecall = false;
+   var updateFunction:Function;
    static var allPickups = new Array();
    function MadnessParticle()
    {
       super();
-      this.onEnterFrame = this.tick;
+      // 12/12/2026 dyzqy: Replaced onEnterFrame with a loop in MadWorld.
+      // this.onEnterFrame = this.tick;
+      // 13/12/2026 dyzqy: Instead of editing tick and having to include the other functions set in onEnter frame,
+      //                   Just have a var that houses that function, and run that var in MadWolrd!
+      this.updateFunction = this.tick;
+      MadWorld.allParticles.push(this);
    }
    function init(inType, inCategory, inX, inY, inXSpeed, inYSpeed, inRot, inRotSpeed, inBounce, inFloor, inAlpha, inScale, inStanding, inStandRot, inDataRef)
    {
@@ -135,14 +141,18 @@ class MadnessParticle extends MovieClip
    {
       if(!this._parent.paused)
       {
-         this.onEnterFrame = this.tick;
+         // 13/12/2026 dyzqy: Replaced onEnterFrame with a var.
+         // this.onEnterFrame = this.tick;
+         this.updateFunction = this.tick;
       }
    }
    function tick()
    {
       if(this._parent.paused)
       {
-         this.onEnterFrame = this.pauseTick;
+         // 13/12/2026 dyzqy: Replaced onEnterFrame with a var.
+         // this.onEnterFrame = this.pauseTick;
+         this.updateFunction = this.pauseTick;
       }
       if(this.finished)
       {
@@ -552,12 +562,15 @@ class MadnessParticle extends MovieClip
    }
    function killMe(inDestination)
    {
+      // 13/12/2026 dyzqy: TODO: Add pooling, and make it invisible rather than destroying it 
       if(!this.myGun.amHook)
       {
          if(this.myCategory == "gun" && !this.myGun.noPickup && (this.myThrower.myScale == 1 || this.myThrower == undefined))
          {
             MadnessParticle.allPickups.push(this);
-            this.onEnterFrame = this.amDead;
+            // 13/12/2026 dyzqy: Replaced onEnterFrame with a var.
+            // this.onEnterFrame = this.amDead;
+            this.updateFunction = this.amDead;
             this.cacheAsBitmap = true;
             this.myColor = new Color(this);
 
@@ -566,8 +579,10 @@ class MadnessParticle extends MovieClip
          }
          else if(this.myCategory == "sparks")
          {
-            // 22/112026 dyzqy: Deleting enterframe stuff
-            delete this.onEnterFrame;
+            // 22/11/026 dyzqy: Deleting enterframe stuff
+            // delete this.onEnterFrame;
+            // 13/12/2026 dyzqy: Replaced onEnterFrame with a var.
+            this.updateFunction = null;
             this.removeMovieClip();
          }
          else
@@ -759,7 +774,9 @@ class MadnessParticle extends MovieClip
       if(this.myGun.amHook)
       {
          this.hookRecall = true;
-         this.onEnterFrame = this.returnToSender;
+         // 13/12/2026 dyzqy: Replaced onEnterFrame with a var.
+         // this.onEnterFrame = this.returnToSender;
+         this.updateFunction = this.returnToSender;
       }
    }
    function returnToSender()

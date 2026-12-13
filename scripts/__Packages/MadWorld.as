@@ -69,6 +69,8 @@ class MadWorld extends MovieClip
    var enemyCreationTimer = -20;
    var bmpOffset = 200;
    static var zombiesActive = false;
+   static var allParticles:Array = new Array(); 
+   static var allCharacters:Array = new Array();
    function MadWorld()
    {
       super();
@@ -193,7 +195,8 @@ class MadWorld extends MovieClip
          this.bmpBodies = this.myRoomRef.bmpBodies;
       }
       this.createEmptyMovieClip("mcBodies",this.getNextHighestDepth());
-      this.mcBodies.attachBitmap(this.bmpBodies,this.mcBodies.getNextHighestDepth(),"auto",true);
+      // 13/12/2026 dyzqy: Disabling smoothing. Lowered rend.paintbits by almost 10%!
+      this.mcBodies.attachBitmap(this.bmpBodies,this.mcBodies.getNextHighestDepth(),"auto",false);
       this.mcBodies._x = - this.bmpOffset;
       this.mcBodies._y = - this.bmpOffset;
       _loc7_ = 10;
@@ -445,6 +448,28 @@ class MadWorld extends MovieClip
          this._x += SwainMath.randomNumber(- this.shakeCount,this.shakeCount);
          this._y += SwainMath.randomNumber(- this.shakeCount,this.shakeCount);
          this.shakeCount = this.shakeCount - 1;
+      }
+      // 13/12/2026 dyzqy: Running all of the characters in one place rather than having multiple onEnterFrame
+      for(var i = 0; i < MadWorld.allCharacters.length; i++)
+      {
+         var particle = MadWorld.allCharacters[i];
+         if(particle.updateFunction == undefined)
+         {
+            MadWorld.allCharacters.splice(i--, 1);
+            continue;
+         }
+         particle.updateFunction();
+      }
+      // 13/12/2026 dyzqy: Running all of the particles in one place rather than having multiple onEnterFrame
+      for(var i = 0; i < MadWorld.allParticles.length; i++)
+      {
+         var particle = MadWorld.allParticles[i];
+         if(particle.updateFunction == undefined)
+         {
+            MadWorld.allParticles.splice(i--, 1);
+            continue;
+         }
+         particle.updateFunction();
       }
       var _loc3_ = undefined;
       MadWorld.zombiesActive = false;

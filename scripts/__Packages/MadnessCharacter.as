@@ -176,6 +176,7 @@ class MadnessCharacter extends MovieClip
    var myAimAI = new Number();
    var totalFrameDamage = new Number();
    var thrownHook = false;
+   var updateFunction:Function;
    static var point:Object = new Object();
    function MadnessCharacter()
    {
@@ -184,7 +185,10 @@ class MadnessCharacter extends MovieClip
       this.targetsTac = new Array();
       this.myLockList = new Array();
       this.resurrectFlashColor = new Array();
-      this.onEnterFrame = this.tick;
+      // 13/12/2026 dyzqy: Replaced onEnterFrame event with a loop in MadWorld
+      // this.onEnterFrame = this.tick;
+      this.updateFunction = this.tick;
+      MadWorld.allCharacters.push(this);
    }
    function init(inRef, inRosterRef, inFaction, inPlayer, inRoster, myDoor, myStartX, myStartY)
    {
@@ -271,6 +275,7 @@ class MadnessCharacter extends MovieClip
          this.mySubStatus = this.myDataRef.lastSubStatus;
          this.isFacingRight = this.myDataRef.lastFacing;
          this.gotoAndStop(this.myStatus + this.mySubStatus);
+         // 13/12/2026 dyzqy: TODO: Figure out what to do with this...
          this.mySprite.onEnterFrame = this.amDead;
          this.cacheAsBitmap = true;
          this.mySprite.gotoAndStop(this.mySprite._totalframes);
@@ -308,6 +313,7 @@ class MadnessCharacter extends MovieClip
       this.myPulseNumber = SwainMath.randomNumber(1,30);
       // 30/11/2026 dyzqy: Disables mouse checks for the movieclip and its children.
       this.enabled = false;
+      // 12/12/2026 dyzqy: Disabled mouse checks for more movieclips I forgot to account for :)
       this.myTacBar.enabled = false;
       this.myMash.enabled = false;
       this.mySprite.enabled = false;
@@ -317,7 +323,9 @@ class MadnessCharacter extends MovieClip
       this.mySprite.stop();
       if(!this._parent.paused)
       {
-         this.onEnterFrame = this.tick;
+         // 13/12/2026 dyzqy: Replaced onEnterFrame event with a loop in MadWorld
+         // this.onEnterFrame = this.tick;
+         this.updateFunction = this.tick;
       }
    }
    var lastTargetFrame:String = undefined;
@@ -328,7 +336,8 @@ class MadnessCharacter extends MovieClip
    {
       if(this._parent.paused)
       {
-         this.onEnterFrame = this.pauseTick;
+         // this.onEnterFrame = this.pauseTick;
+         this.updateFunction = this.pauseTick;
       }
       if(this.myRoom == -1)
       {
@@ -1139,7 +1148,9 @@ class MadnessCharacter extends MovieClip
                   this.myDataRef.lastFacing = this.isFacingRight;
                   this.cacheAsBitmap = true;
                   // 12/12/2026 dyzqy: Deleting the event after the character died :p
-                  delete this.onEnterFrame;
+                  // delete this.onEnterFrame;
+                  // 13/12/2026 dyzqy: Replaced onEnterFrame event with a loop in MadWorld
+                  this.updateFunction = null;
                   return true;
                }
                this.paintMe();
@@ -2721,10 +2732,11 @@ class MadnessCharacter extends MovieClip
       if(this.recoilTimer > 0)
       {
          this.recoilTimer *= 0.8;
-      }
-      if(this.recoilTimer < 0)
-      {
-         this.recoilTimer = 0;
+         // 13/12/2026 dyzqy: This fixes infinite changing of recoilTimer which caused the rotation of body to change everytime, which THEN caused the rasterization to hit again. 
+         if (this.recoilTimer < 0.05)
+         {
+            this.recoilTimer = 0;
+         }
       }
       if(this.myStatus == "grapple" && this.myAttackTarget.myStatus == "restrained")
       {
@@ -4546,8 +4558,8 @@ class MadnessCharacter extends MovieClip
             inContainer.partSprite._visible = false;
             inContainer.myPart._x = 0;
             inContainer.myPart._y = 0;
-            // 11/12/2026 dyzqy: Only cache the body rather than everything(was causing some FPS drops when switching weapons)
-            inContainer.myPart.bodySprite.cacheAsBitmap = true;
+            // 11/12/2026 dyzqy: Only cache the body rather than everything(was causing some FPS drops)
+            // inContainer.myPart.bodySprite.cacheAsBitmap = true;
             inContainer.myPart.headSprite.cacheAsBitmap = true;
          }
          else if(inID == "remove3")
