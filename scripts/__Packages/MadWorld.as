@@ -826,13 +826,14 @@ class MadWorld extends MovieClip
       _loc2_.removeMovieClip();
       false;
    }
+   // 14/12/2026 dyzqy: Check for the bounds before the actual collisions.
    function bulletWallHit(inX, inY)
    {
-      return this.wallHit.hitTest(inX + this._x,inY + this._y,true);
+      return this.wallHit.hitTest(inX + this._x,inY + this._y,false) && this.wallHit.hitTest(inX + this._x,inY + this._y,true);
    }
    function bulletFloorHit(inX, inY)
    {
-      return this.floorHit.hitTest(inX + this._x,inY + this._y,true);
+      return this.floorHit.hitTest(inX + this._x,inY + this._y,false) && this.floorHit.hitTest(inX + this._x,inY + this._y,true);
    }
    function applyFaction(inChar)
    {
