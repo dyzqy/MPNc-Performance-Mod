@@ -36,6 +36,8 @@ As time goes on, I will be able to identify more and more bottlenecks, but that 
 AI, even if used as a tool, cannot handle such magnitude of a project either, and fails at the simplest instructions given. Either at finding, or implementing. Which means this mountain of work needs to be manually, with only the slightest help from Artificial Intelligence(not so intelligent however).
 
 ## Current Progress(estimates)
+Through testing & profiling, the game currently runs about ~15% smoother, with ~20% less CPU load.
+
 - `MadnessCharacter.adjustSprite()`, approximately **75%** of its performance improvements are done
   - causes lag the more units are present in the room.
   - `ItemGenerator.setItemSprite()`, **100%** of its performance improvements are done

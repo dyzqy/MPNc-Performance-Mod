@@ -77,10 +77,10 @@ class MadnessObstacle extends MovieClip
          this.removeMe();
          this.amCover = false;
       }
-      MadnessCharacter.setMyDepth(this,this._yscale);
-
       // 08/12/2026 dyzqy: Offscreen culling implemented. 
       MadWorld.updateVisibility(this);
+
+      MadnessCharacter.setMyDepth(this,this._yscale);
       // 28/11/2026 dyzqy: Limited gotoAndStop calls to only when they are needed. 
       if(!this.amCover)
       {
@@ -227,6 +227,7 @@ class MadnessObstacle extends MovieClip
       _loc3_.myVariant = _loc2_.mySprite._currentframe;
       _loc3_.myType = inType;
       _loc3_.myRot = inRot;
+      _loc3_.cacheAsBitmap = true;
       this.myHoles.push(_loc3_);
    }
    function clearSplats()

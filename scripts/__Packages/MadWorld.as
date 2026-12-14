@@ -449,27 +449,45 @@ class MadWorld extends MovieClip
          this._y += SwainMath.randomNumber(- this.shakeCount,this.shakeCount);
          this.shakeCount = this.shakeCount - 1;
       }
+      // 14/12/2026 dyzqy: Apparently this is faster than splice... nice :)
       // 13/12/2026 dyzqy: Running all of the characters in one place rather than having multiple onEnterFrame
-      for(var i = 0; i < MadWorld.allCharacters.length; i++)
+      var chars:Array = MadWorld.allCharacters;
+      var i:Number = 0;
+      var lastIdx:Number;
+      while(i < chars.length)
       {
-         var particle = MadWorld.allCharacters[i];
-         if(particle.updateFunction == undefined)
+         var char = chars[i];
+         if(char.updateFunction == undefined)
          {
-            MadWorld.allCharacters.splice(i--, 1);
+            lastIdx = chars.length - 1;
+            if(i < lastIdx)
+            {
+               chars[i] = chars[lastIdx];
+            }
+            chars.pop();
             continue;
          }
-         particle.updateFunction();
+         char.updateFunction();
+         i++;
       }
       // 13/12/2026 dyzqy: Running all of the particles in one place rather than having multiple onEnterFrame
-      for(var i = 0; i < MadWorld.allParticles.length; i++)
+      var particles:Array = MadWorld.allParticles;
+      i = 0;
+      while(i < particles.length)
       {
-         var particle = MadWorld.allParticles[i];
+         var particle = particles[i];
          if(particle.updateFunction == undefined)
          {
-            MadWorld.allParticles.splice(i--, 1);
+            lastIdx = particles.length - 1;
+            if(i < lastIdx)
+            {
+               particles[i] = particles[lastIdx];
+            }
+            particles.pop();
             continue;
          }
          particle.updateFunction();
+         i++;
       }
       var _loc3_ = undefined;
       MadWorld.zombiesActive = false;

@@ -42,3 +42,6 @@
 ## 14/12/2026
 - Disabled head caching(-1.21ms).
 - Stop the skins of characters from playing by default(-1.91ms).
+- Fixed ordering of obstacle visibility updater.
+- Caching as bitmap decals on obstacles.
+- Replaced splice with a faster way in MadWorld.
