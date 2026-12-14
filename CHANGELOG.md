@@ -38,5 +38,7 @@
 ## 13/12/2026
 - Added a variable called updateFunction for particles and characters, which is set in the places where onEnterFrame was being set.
 - Disabled smoothing for dead bodies. Caused unnecessary filters that ate at CPU time.
-- Disabled head caching.
 - Fixed infinite rotation change for bodies caused by recoil.
+## 14/12/2026
+- Disabled head caching(-1.21ms).
+- Stop the skins of characters from playing by default(-1.91ms).

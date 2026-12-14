@@ -4555,12 +4555,27 @@ class MadnessCharacter extends MovieClip
             inContainer.stop();
             inContainer.myPart.myID = inID;
             inContainer.myPart.stop();
+
+            // 14/12/2026 dyzqy: Stop the skins from playing if you're not setting them!
+            inContainer.myPart.headSprite.stop();
+            inContainer.myPart.myHat.stop();
+            inContainer.myPart.myHat.inHat.stop();
+            inContainer.myPart.myHat2.stop();
+            inContainer.myPart.myHat2.inHat.stop();
+            inContainer.myPart.myMouth.stop();
+            inContainer.myPart.myMask.stop();
+            inContainer.myPart.bodySprite.stop();
+            inContainer.myPart.myShirt.stop();
+            inContainer.myPart.myShirt.inShirt.stop();
+            inContainer.myPart.myBackup.stop();
+            inContainer.myPart.teamColor.stop();
+
             inContainer.partSprite._visible = false;
             inContainer.myPart._x = 0;
             inContainer.myPart._y = 0;
-            // 11/12/2026 dyzqy: Only cache the body rather than everything(was causing some FPS drops)
+            // 14/12/2026 dyzqy: Don't cache anything, they get re-rasterized anyway :/
             // inContainer.myPart.bodySprite.cacheAsBitmap = true;
-            inContainer.myPart.headSprite.cacheAsBitmap = true;
+            // inContainer.myPart.headSprite.cacheAsBitmap = true;
          }
          else if(inID == "remove3")
          {
