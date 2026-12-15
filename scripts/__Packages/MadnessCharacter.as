@@ -6369,11 +6369,16 @@ class MadnessCharacter extends MovieClip
       {
          _loc2_ /= inMC.myDataRef.myScale;
       }
-      while(inMC._parent.getInstanceAtDepth(Math.floor(inNum * _loc2_ * 1000) + 100) != undefined)
+      var _loc3_ = Math.floor(inNum * _loc2_ * 1000) + 100;
+      var _loc4_ = inMC._parent;
+      while(_loc4_.getInstanceAtDepth(_loc3_) != undefined)
       {
-         inNum -= 0.001;
+         _loc3_--;
       }
-      inMC.swapDepths(Math.floor(inNum * _loc2_ * 1000) + 100);
+      if (inMC.getDepth() != _loc3_)
+      {
+         inMC.swapDepths(_loc3_);
+      }
    }
    function findClosestObstacle()
    {

@@ -46,3 +46,5 @@
 - Caching as bitmap decals on obstacles.
 - Replaced splice with a faster way in MadWorld.
 - Check for the bounds of floors and walls before the actual collisions.
+## 15/1272026
+- Improved depth setting function.
