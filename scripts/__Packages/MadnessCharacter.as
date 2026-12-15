@@ -3157,7 +3157,8 @@ class MadnessCharacter extends MovieClip
          _loc17_ = -1;
       }
       // 12/12/2026 dyzqy: Replace Object with a static var!
-      MadnessCharacter.point.myAge = 0;
+      var _loc4_ = new Object();
+      _loc4_.myAge = 0;
       var _loc18_ = SwainMath.randomNumber(120,200) / 100;
       if(this.myDataRef.amSpecial || inWeapon.myCat == "melee")
       {
@@ -3165,14 +3166,14 @@ class MadnessCharacter extends MovieClip
       }
       if(inWeapon.myDamageType == "burn")
       {
-         MadnessCharacter.point.myType = inWeapon.myDamageType;
+         _loc4_.myType = inWeapon.myDamageType;
       }
       else
       {
-         MadnessCharacter.point.myType = inWeapon.myDamageType + "_" + this.myBlood;
+         _loc4_.myType = inWeapon.myDamageType + "_" + this.myBlood;
       }
-      MadnessCharacter.point.myVariant = SwainMath.randomNumber(1,5);
-      MadnessCharacter.point.myScale = 1 / this.myDataRef.myScale;
+      _loc4_.myVariant = SwainMath.randomNumber(1,5);
+      _loc4_.myScale = 1 / this.myDataRef.myScale;
       var _loc11_ = new Object();
       _loc11_.x = inHitX;
       _loc11_.y = inHitY;
@@ -3184,28 +3185,28 @@ class MadnessCharacter extends MovieClip
          this.lastHitTimer = 0;
          if(_loc12_)
          {
-            this.myDataRef.headWounds.push(MadnessCharacter.point);
+            this.myDataRef.headWounds.push(_loc4_);
             this.mySprite.myHead.globalToLocal(_loc11_);
-            MadnessCharacter.point.myX = _loc11_.x;
-            MadnessCharacter.point.myY = _loc11_.y;
-            MadnessCharacter.point.myRotation = SwainMath.calculate_rotation(MadnessCharacter.point.myX,MadnessCharacter.point.myY,0,0);
+            _loc4_.myX = _loc11_.x;
+            _loc4_.myY = _loc11_.y;
+            _loc4_.myRotation = SwainMath.calculate_rotation(_loc4_.myX,_loc4_.myY,0,0);
          }
          else
          {
-            this.myDataRef.bodyWounds.push(MadnessCharacter.point);
+            this.myDataRef.bodyWounds.push(_loc4_);
             this.mySprite.myBody.globalToLocal(_loc11_);
-            MadnessCharacter.point.myX = _loc11_.x;
-            MadnessCharacter.point.myY = _loc11_.y;
-            MadnessCharacter.point.myRotation = SwainMath.randomNumber(-110,-80);
-            if(MadnessCharacter.point.myX < 0)
+            _loc4_.myX = _loc11_.x;
+            _loc4_.myY = _loc11_.y;
+            _loc4_.myRotation = SwainMath.randomNumber(-110,-80);
+            if(_loc4_.myX < 0)
             {
-               MadnessCharacter.point.myRotation += 180;
+               _loc4_.myRotation += 180;
             }
          }
          if(inWeapon.myCat == "melee" && inWeapon.myTag != "Unarmed" && inWeapon.broken == true)
          {
-            MadnessCharacter.point.myType = "hilt_" + this.myBlood;
-            MadnessCharacter.point.myVariant = inWeapon.myType;
+            _loc4_.myType = "hilt_" + this.myBlood;
+            _loc4_.myVariant = inWeapon.myType;
             inWeapon.myHealth = 0;
             if(this.myHealth < 50 && this.myDataRef.myBoss == "" && !this.myDataRef.bulletEater)
             {
@@ -3228,7 +3229,7 @@ class MadnessCharacter extends MovieClip
             if(MadnessDataFile.havePerk("perkHeadshotCrits",inAttacker.myDataRef))
             {
                _loc3_ *= _loc18_;
-               MadnessCharacter.point.myDamage = _loc3_;
+               _loc4_.myDamage = _loc3_;
             }
             this.myHealth -= _loc3_;
             if(this.myHealth <= 0 && !this.myDataRef.bulletEater && !this.myDataRef.headGearResurrect && (!this.noDamage || this.totalFrameDamage > 0))
@@ -3258,18 +3259,18 @@ class MadnessCharacter extends MovieClip
             }
             else if(inWeapon.myDamageType.substr(0,6) == "bullet" && !this.myDataRef.bulletEater && !this.myDataRef.amZombie && (!this.noDamage || this.totalFrameDamage > 0))
             {
-               MadnessCharacter.point.myType = "scratch_" + this.myBlood;
-               MadnessCharacter.point.myVariant = SwainMath.randomNumber(1,3);
-               if(SwainMath.get_distance2(MadnessCharacter.point.myX,MadnessCharacter.point.myY,0,0) <= 10)
+               _loc4_.myType = "scratch_" + this.myBlood;
+               _loc4_.myVariant = SwainMath.randomNumber(1,3);
+               if(SwainMath.get_distance2(_loc4_.myX,_loc4_.myY,0,0) <= 10)
                {
-                  MadnessCharacter.point.myRotation = SwainMath.calculate_rotation(inAttacker._x,inAttacker._y - this.myDataRef.myShootHeight * (this._yscale / 100),inHitX,inHitY) * _loc17_;
+                  _loc4_.myRotation = SwainMath.calculate_rotation(inAttacker._x,inAttacker._y - this.myDataRef.myShootHeight * (this._yscale / 100),inHitX,inHitY) * _loc17_;
                }
             }
          }
          else
          {
             this.myHealth -= _loc3_;
-            MadnessCharacter.point.myDamage = _loc3_;
+            _loc4_.myDamage = _loc3_;
             if(this.myHealth < this.myHealthMax * 0.5 && !this.myDataRef.bulletEater && !this.myDataRef.headGearResurrect && (!this.noDamage || this.totalFrameDamage > 0))
             {
                _loc16_ = SwainMath.randomNumber(-3,(_loc3_ + this.totalFrameDamage) / 4);
@@ -3300,8 +3301,8 @@ class MadnessCharacter extends MovieClip
             }
             else if(!inRangeGood && !this.myDataRef.bulletEater && !this.noDamage)
             {
-               MadnessCharacter.point.myType = "fleck_" + this.myBlood;
-               MadnessCharacter.point.myVariant = SwainMath.randomNumber(1,5);
+               _loc4_.myType = "fleck_" + this.myBlood;
+               _loc4_.myVariant = SwainMath.randomNumber(1,5);
             }
          }
          if(!this.noDamage && inWeapon.myType != "unarmed")
@@ -3327,22 +3328,22 @@ class MadnessCharacter extends MovieClip
             {
                this.splatterCharacter(_loc3_ / 5,this.myBlood,inAttacker._x > this._x,inHitX,inHitY,false);
             }
-            if(MadnessCharacter.point.myType.substr(0,4) != "hilt" && MadnessCharacter.point.myType.substr(0,5) != "punch" && MadnessCharacter.point.myType.substr(0,5) != "blunt" && MadnessCharacter.point.myType.substr(0,5) != "blade")
+            if(_loc4_.myType.substr(0,4) != "hilt" && _loc4_.myType.substr(0,5) != "punch" && _loc4_.myType.substr(0,5) != "blunt" && _loc4_.myType.substr(0,5) != "blade")
             {
                if(SwainMath.randomNumber(0,1) == 0)
                {
-                  MadnessCharacter.point.myType = "bullet_" + this.myBlood;
-                  MadnessCharacter.point.myVariant = SwainMath.randomNumber(1,5);
+                  _loc4_.myType = "bullet_" + this.myBlood;
+                  _loc4_.myVariant = SwainMath.randomNumber(1,5);
                }
                else if(SwainMath.randomNumber(0,1) == 0)
                {
-                  MadnessCharacter.point.myType = "fleck_" + this.myBlood;
-                  MadnessCharacter.point.myVariant = SwainMath.randomNumber(1,5);
+                  _loc4_.myType = "fleck_" + this.myBlood;
+                  _loc4_.myVariant = SwainMath.randomNumber(1,5);
                }
                else
                {
-                  MadnessCharacter.point.myType = "scratch_" + this.myBlood;
-                  MadnessCharacter.point.myVariant = SwainMath.randomNumber(1,3);
+                  _loc4_.myType = "scratch_" + this.myBlood;
+                  _loc4_.myVariant = SwainMath.randomNumber(1,3);
                }
             }
             if(_loc12_)
