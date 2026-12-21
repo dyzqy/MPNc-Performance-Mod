@@ -276,7 +276,8 @@ class MadnessCharacter extends MovieClip
          this.isFacingRight = this.myDataRef.lastFacing;
          this.gotoAndStop(this.myStatus + this.mySubStatus);
          // 13/12/2026 dyzqy: TODO: Figure out what to do with this...
-         this.mySprite.onEnterFrame = this.amDead;
+         // this.mySprite.onEnterFrame = this.amDead;
+         this.gotoAndStop(this._totalframes);
          this.cacheAsBitmap = true;
          this.mySprite.gotoAndStop(this.mySprite._totalframes);
          this.killMe();
@@ -337,7 +338,8 @@ class MadnessCharacter extends MovieClip
       if(this._parent.paused)
       {
          // this.onEnterFrame = this.pauseTick;
-         this.updateFunction = this.pauseTick;
+         // this.updateFunction = this.pauseTick;
+         return;
       }
       if(this.myRoom == -1)
       {
@@ -464,18 +466,18 @@ class MadnessCharacter extends MovieClip
          this.tacDisplayTimer = 10;
       }
       // 12/12/2026 dyzqy: No need to keep it visible if the alpha is 0!
-      if (this.tacDisplayTimer <= 0) 
+      if (this.tacDisplayTimer <= 0)
       {
          this.myTacBar._visible = false;
-      } 
-      else 
+      }
+      else
       {
          this.myTacBar._visible = true;
          if(this.tacDisplayTimer < 10)
          {
             this.myTacBar._alpha = this.tacDisplayTimer * 10;
          }
-         else 
+         else
          {
             this.myTacBar._alpha = 100;
          }
@@ -1007,15 +1009,15 @@ class MadnessCharacter extends MovieClip
          targetFrame = "idle";
       }
 
-      // 08/12/2026 dyzqy: Offscreen culling implemented. 
+      // 08/12/2026 dyzqy: Offscreen culling implemented.
       MadWorld.updateVisibility(this);
 
       if(targetFrame != undefined && targetFrame != this.lastTargetFrame)
       {
          this.lastTargetFrame = targetFrame;
          this.gotoAndStop(targetFrame);
-         // 04/11/2026 dyzqy: Only when changing the frame do we need to set the frames of all other things 
-         MadnessCharacter.adjustSprite(this);   
+         // 04/11/2026 dyzqy: Only when changing the frame do we need to set the frames of all other things
+         MadnessCharacter.adjustSprite(this);
       }
       else
       {
@@ -1171,11 +1173,11 @@ class MadnessCharacter extends MovieClip
          this.makeSparks(MadnessCharacter.point.x,MadnessCharacter.point.y,this._y,"drops_" + this.myDataRef.myBlood);
       }
       this.totalFrameDamage = 0;
-      this.myStatusTEXT.text = this.myStatus;
-      this.myMissionTEXT.text = this.myMission;
-      this.targetLockTEXT.text = this.targetLock;
-      this.pathFindTEXT.text = this.pathFind;
-      this.nameTEXT.text = this._name;
+      // this.myStatusTEXT.text = this.myStatus;
+      // this.myMissionTEXT.text = this.myMission;
+      // this.targetLockTEXT.text = this.targetLock;
+      // this.pathFindTEXT.text = this.pathFind;
+      // this.nameTEXT.text = this._name;
    }
    function breakdownAutoMove()
    {
@@ -2732,7 +2734,7 @@ class MadnessCharacter extends MovieClip
       if(this.recoilTimer > 0)
       {
          this.recoilTimer *= 0.8;
-         // 13/12/2026 dyzqy: This fixes infinite changing of recoilTimer which caused the rotation of body to change everytime, which THEN caused the rasterization to hit again. 
+         // 13/12/2026 dyzqy: This fixes infinite changing of recoilTimer which caused the rotation of body to change everytime, which THEN caused the rasterization to hit again.
          if (this.recoilTimer < 0.05)
          {
             this.recoilTimer = 0;
@@ -3502,7 +3504,7 @@ class MadnessCharacter extends MovieClip
 
       if(dmgHeadSprite._currentframe != headFrame)
          dmgHeadSprite.gotoAndStop(headFrame);
-      
+
       if(dmgBodySprite._currentframe != bodyFrame)
          dmgBodySprite.gotoAndStop(bodyFrame);
 
@@ -3760,7 +3762,7 @@ class MadnessCharacter extends MovieClip
 
       // 21/11/2026 dyzqy: Compacted this if statement since everything counts(it hurts seeing stuff like this existing in the code)
       //            (TODO) technically can make the statement(latter part) itself into the int, since if it is true it is 1, if false it is 0
-      //                   buuuuut we can do that later, I still wanna have my sanity after all :)  
+      //                   buuuuut we can do that later, I still wanna have my sanity after all :)
       if(_loc2_.myCat == "shotgun")
       {
          if(MadnessDataFile.havePerk("perkShotgunShots1",this.myDataRef)) _loc26_ = _loc26_ + 1;
@@ -3900,9 +3902,9 @@ class MadnessCharacter extends MovieClip
          _loc6_ = false;
          var _loc19_ = 75;
          var _loc5_ = undefined;
-         
+
          // 25/11/2026 dyzqy: Check for the available characters beforehand. Skip ones behind you, in your faction, and some other conditions?
-         var candidates = []; 
+         var candidates = [];
          var i = 0;
          while(i < MadnessCharacter.allRosters.length)
          {
@@ -4021,7 +4023,7 @@ class MadnessCharacter extends MovieClip
             }
             var _loc12_ = false;
             // _loc11_ = 0;
-            
+
             _loc13_ = 0;
             while(_loc13_ < candidates.length)
             {
@@ -4321,7 +4323,7 @@ class MadnessCharacter extends MovieClip
       this.actionTimer = 1;
       this.recoilTimer = 14;
       MadnessCharacter.makeSpritePart(this,this.mySprite.handNone_front,"Melee - Block" + String(SwainMath.randomNumber(2,6)));
-      
+
       // 06/12/2026 dyzqy: Fixed how blocking a melee attacks makes the weapon start flashing.
       var currentWeapon = this.myDataRef.myWeapons[this.myWeapon];
       this.mySprite.handNone_front.myGun.myMelee.gotoAndStop(currentWeapon.myType);
@@ -4538,9 +4540,9 @@ class MadnessCharacter extends MovieClip
    }
    static function makeSpritePart(inChar, inContainer, inID)
    {
-      // 27/11/2026 dyzqy: TODO: Reordering things and limiting substr calls as much as possible. 
+      // 27/11/2026 dyzqy: TODO: Reordering things and limiting substr calls as much as possible.
       //                   Substr is a really expensive operation, simply because of the garbage it causes.
-      //                   Also unnecessary removal and attaching of movieclips 
+      //                   Also unnecessary removal and attaching of movieclips
       if(inID == "remove2")
       {
          inContainer.myPart.removeMovieClip();
@@ -4608,7 +4610,7 @@ class MadnessCharacter extends MovieClip
                inContainer.stop();
                inContainer.myGun.myID = inID;
                inContainer.myGun.stop();
-               // 11/12/2026 dyzqy: Fixed flashing second hand in menus when holding a 2 handed gun. 
+               // 11/12/2026 dyzqy: Fixed flashing second hand in menus when holding a 2 handed gun.
                inContainer.myGun.myHand.stop();
                inContainer.myGun.myHand2.stop();
                inContainer.myHand._visible = false;
@@ -4790,7 +4792,7 @@ class MadnessCharacter extends MovieClip
       }
       else if(bodyCache.teamColor._visible)
       {
-         // 24/11/2026 dyqy: There is no need to check this every single frame. 
+         // 24/11/2026 dyqy: There is no need to check this every single frame.
          //                  Only if it is visible do we stop it and make it invisible.
          bodyCache.teamColor._visible = false;
          bodyCache.teamColor.stop();
@@ -5400,7 +5402,7 @@ class MadnessCharacter extends MovieClip
       // 22/11/2026 dyzqy: gotoAndStop is a very expensive call! It is the reason for almost ALL lag in *most* flash games!
       //                  Limit it, contain it, etc.
       //           (TODO) Fix flashing of one of the hands being bugged for the player when going through doors(?) and holding rifles(?)
-      // 24/11/2026 dyzqy: Removed the if statement, will come back to improve this later! 
+      // 24/11/2026 dyzqy: Removed the if statement, will come back to improve this later!
       // 28/11/2026 dyzqy: Limited gotoAndStop() calls to only when they are needed
       //            (TODO) Check if the hand is visible before changing it
 
@@ -5632,7 +5634,7 @@ class MadnessCharacter extends MovieClip
       }
       MadnessCharacter.updateHandVisibility(inChar,handNoneFrontCache,handShootFrontCache,handNoneBackCache,handShootBackCache);
       MadnessCharacter.applyHandSkins(inChar,handNoneFrontCache,handShootFrontCache,handNoneBackCache,handShootBackCache);
-      
+
       inChar.lastWeapon = inChar.myWeapon;
       inChar.lastIsFacingRight = inChar.isFacingRight;
       inChar.lastFacingOpposite = inChar.facingOpposite;
@@ -5818,7 +5820,7 @@ class MadnessCharacter extends MovieClip
          //                   Also trying to account for the total frames(may have to implement this to the previous change I've done as well?)
          //                   Nevermind the last line, removed flawed stuff
          //            (TODO) Verify this does not break anything related to "last frame"
-         // var handsFrame = Math.max(inChar.rofLastFrame, inChar.reloadTimer + 1); 
+         // var handsFrame = Math.max(inChar.rofLastFrame, inChar.reloadTimer + 1);
          if(handShootBackCache._visible)
          {
             if(inChar.rofLastFrame != undefined && handShootBackCache.myGun._currentframe != inChar.rofLastFrame)
@@ -5863,12 +5865,12 @@ class MadnessCharacter extends MovieClip
          //                   Also trying to account for the total frames(may have to implement this to the previous change I've done as well?)
          //                   Nevermind the last line, removed flawed stuff
          //            (TODO) Verify this does not break anything related to "last frame"
-         // var handsFrame = Math.max(inChar.rofLastFrame, inChar.rofTimer + 1); 
+         // var handsFrame = Math.max(inChar.rofLastFrame, inChar.rofTimer + 1);
 
          // // 24/11/2026 dyzqy: Check if it is visible and if it isn't already on that frame before running it!
          // if(handShootBackCache._visible && handShootBackCache.myGun._currentframe != handsFrame)
          //    handShootBackCache.myGun.gotoAndStop(handsFrame);
-            
+
          // if(handShootFrontCache._visible && handShootFrontCache.myGun._currentframe != handsFrame)
          //    handShootFrontCache.myGun.gotoAndStop(handsFrame);
          // _loc4_ = handShootBackCache.myGun._currentframe;
@@ -6064,6 +6066,7 @@ class MadnessCharacter extends MovieClip
       MadnessCharacter.updateCometics(inChar);
 
       var headCache = inChar.mySprite.myHead.myPart;
+      var bodyCache = inChar.mySprite.myBody.myPart;
       var handNoneFrontCache = inChar.mySprite.handNone_front;
       var handShootFrontCache = inChar.mySprite.handShoot_front;
       var handNoneBackCache = inChar.mySprite.handNone_back;
@@ -6098,6 +6101,7 @@ class MadnessCharacter extends MovieClip
    static function correctOrientation(inChar)
    {
       var headCache = inChar.mySprite.myHead.myPart;
+      var bodyCache = inChar.mySprite.myBody.myPart;
       var handNoneFrontCache = inChar.mySprite.handNone_front;
       var handShootFrontCache = inChar.mySprite.handShoot_front;
       var handNoneBackCache = inChar.mySprite.handNone_back;
@@ -6108,7 +6112,7 @@ class MadnessCharacter extends MovieClip
       MadnessCharacter.applyHandSkins(inChar,handNoneFrontCache,handShootFrontCache,handNoneBackCache,handShootBackCache);
    }
    // 09/12/2026 dyzqy: Instead of repeating the same thing every single time, it is better to set headcache and all its children in one function
-   //                   Because in the end, when you change the frame of headcache, you need to update the frames all children accordingly. 
+   //                   Because in the end, when you change the frame of headcache, you need to update the frames all children accordingly.
    static function headGotoAndStop(inChar, headCache)
    {
       if(!inChar._visible) return;
@@ -6129,10 +6133,10 @@ class MadnessCharacter extends MovieClip
          if(headExtraFrame) headCache.nextFrame();
          _loc1_ = true;
       }
-      else 
+      else
       {
          var targetHead:Number = inChar.headBaseFrame + (headExtraFrame ? 1 : 0);
-         if(headCache._currentframe != targetHead) 
+         if(headCache._currentframe != targetHead)
          {
             headCache.gotoAndStop(targetHead);
             _loc1_ = true;
@@ -6194,7 +6198,7 @@ class MadnessCharacter extends MovieClip
             headCache.myMouth.gotoAndStop(inChar.mouthTypeFrame);
          }
       }
-   
+
       if(headCache.myMask._visible)
       {
          var maskObj = inChar.myDataRef.myMask[inChar.myMask];
@@ -6218,7 +6222,7 @@ class MadnessCharacter extends MovieClip
                inChar.lastMaskFrame = targetMaskFrame;
             }
          }
-      }  
+      }
    }
    static function bodyGotoAndStop(inChar, bodyCache)
    {
@@ -6227,7 +6231,7 @@ class MadnessCharacter extends MovieClip
       {
          bodyCache = inChar.mySprite.myBody.myPart;
       }
-      
+
       var _loc1_:Boolean = false;
       var _loc2_ = inChar.myDataRef.myWeapons[inChar.myWeapon];
       var bodyExtraFrame:Boolean = !inChar.isFacingRight || inChar.isFacingRight && _loc2_.twoHand && (inChar.myAimX <= inChar._x && inChar.isFacingRight || inChar.myAimX >= inChar._x && !inChar.isFacingRight) && inChar.reloadTimer == -1;
@@ -6283,7 +6287,7 @@ class MadnessCharacter extends MovieClip
       if(inChar.myWeapon == 0) _loc3_ = 1;
       else if(inChar.myWeapon == 1) _loc3_ = 0;
       else if(inChar.myWeapon == 2) _loc3_ = 99;
-      
+
       var backupWeapon = inChar.myDataRef.myWeapons[_loc3_];
       if(bodyCache.myBackup._visible)
       {
@@ -6363,7 +6367,7 @@ class MadnessCharacter extends MovieClip
    {
       // 09/12/2026 dyzqy: No need to update the z value if offscreen! Should save some ms
       if(!inMC._visible) return;
-      
+
       var _loc2_ = 1;
       if(inMC.myDataRef.myScale != undefined)
       {
