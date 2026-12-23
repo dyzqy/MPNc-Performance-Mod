@@ -692,7 +692,8 @@ class MadnessCharacter extends MovieClip
                   }
                }
             }
-            else if(this.myRoom.roomNumber == this._parent.myRooms.length - 1)
+            
+            if(this.myRoom.roomNumber == this._parent.myRooms.length - 1)
             {
                edgeDy = this.myRoom.myUR._y - this.myRoom.myDR._y;
                if(edgeDy != 0)
@@ -3975,6 +3976,7 @@ class MadnessCharacter extends MovieClip
             i++;
          }
 
+         // 22/12/2026 dyzqy: Now checkig for hitTest false before doing hitTest true!!
          while(!_loc6_ && this.targetX < this._x + _loc22_ && this.targetX > this._x - _loc22_ && this.targetY < this._y + _loc21_ && this.targetY > - _loc21_)
          {
             // 08/12/2026 dyzqy: Before doing the expensive hitTest, see if the random number generated is good to go through.
@@ -3990,7 +3992,7 @@ class MadnessCharacter extends MovieClip
                   while(_loc14_ < MadnessDoors.allDoors.length)
                   {
                      // 26/11/2026 dyzqy: TODO: Improve the performance on this
-                     if(MadnessDoors.allDoors[_loc14_].noBullet.hitTest(MadnessCharacter.point.x,MadnessCharacter.point.y,true))
+                     if(MadnessDoors.allDoors[_loc14_].noBullet.hitTest(MadnessCharacter.point.x,MadnessCharacter.point.y,false) && MadnessDoors.allDoors[_loc14_].noBullet.hitTest(MadnessCharacter.point.x,MadnessCharacter.point.y,true))
                      {
                         break;
                      }
@@ -4094,7 +4096,7 @@ class MadnessCharacter extends MovieClip
                                  MadnessCharacter.point.x = this.targetX;
                                  MadnessCharacter.point.y = this.targetY;
                                  this._parent.localToGlobal(MadnessCharacter.point);
-                                 if((this.targetEnemy.headDamage <= 3 || this.targetEnemy.myDataRef.bulletEater) && (_loc12_ = this.targetEnemy.mySprite.myHead.myHit.hitTest(MadnessCharacter.point.x,MadnessCharacter.point.y,true)) || this.targetEnemy.mySprite.myBody.myHit.hitTest(MadnessCharacter.point.x,MadnessCharacter.point.y,true))
+                                 if((this.targetEnemy.headDamage <= 3 || this.targetEnemy.myDataRef.bulletEater) && (this.targetEnemy.mySprite.myHead.myHit.hitTest(MadnessCharacter.point.x,MadnessCharacter.point.y,false) && (_loc12_ = this.targetEnemy.mySprite.myHead.myHit.hitTest(MadnessCharacter.point.x,MadnessCharacter.point.y,true))) || (this.targetEnemy.mySprite.myBody.myHit.hitTest(MadnessCharacter.point.x,MadnessCharacter.point.y,false) && this.targetEnemy.mySprite.myBody.myHit.hitTest(MadnessCharacter.point.x,MadnessCharacter.point.y,true)))
                                  {
                                     // 26/11/2026 dyzqy: Commented out! It isn't used at all :thinking:
                                     // var _loc18_ = SwainMath.randomNumber(0,99999);

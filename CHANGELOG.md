@@ -50,3 +50,4 @@
 - Improved depth setting function.
 ## 22/12/2026
 - Improved room bound checks operations.
+- Improved performance of checkAttackHit().
