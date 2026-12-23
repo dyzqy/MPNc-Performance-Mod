@@ -659,7 +659,7 @@ class MadWorld extends MovieClip
    static function updateVisibility(inMC, inMargin)
    {
       if(inMC == undefined) return;  
-      if(inMargin == undefined) inMargin = Math.max(inMC._width, inMC._height);
+      if(inMargin == undefined) inMargin = inMC._width;
       
       var _loc2_ = inMC._x + MadWorld.thisWorld._x;
       var _loc3_ = !(_loc2_ < -inMargin || _loc2_ > Stage.width + inMargin);
