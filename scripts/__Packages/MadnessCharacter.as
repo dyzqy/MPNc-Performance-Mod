@@ -623,56 +623,95 @@ class MadnessCharacter extends MovieClip
             this._y -= 5;
             this.mySpeedDown = 0;
          }
-         while(this.myRoom.roomNumber == 0 && SwainMath.calculate_rotation(this.myRoom.myDL._x,this.myRoom.myDL._y,this._x,this._y) <= this.myRoom.leftAngle)
+         // 22/12/2026 dyzqy: Improved efficiency room bound checks operations.
+         if(this.myRoom != undefined && (this.mySpeedRight != 0 || this.mySpeedDown != 0))
          {
-            this._x += this.myAccel;
-            this.mySpeedRight = 0;
-            if(this.intendedTarget == this.targetPickup && this.intendedTarget != undefined && this.targetLock)
+            var edgeDx:Number;
+            var edgeDy:Number;
+            var topBoundY:Number;
+            var bottomBoundY:Number;
+            var leftBoundX:Number;
+            var rightBoundX:Number;
+
+            edgeDx = this.myRoom.myUR._x - this.myRoom.myUL._x;
+            if(edgeDx != 0 && this._x > this.myRoom.myUL._x)
             {
-               this.initiatePickup();
+               topBoundY = this.myRoom.myUL._y + (this._x - this.myRoom.myUL._x) * (this.myRoom.myUR._y - this.myRoom.myUL._y) / edgeDx;
+               if(this._y < topBoundY)
+               {
+                  this._y = topBoundY;
+                  this.mySpeedDown = 0;
+                  if(this.intendedTarget == this.targetPickup && this.intendedTarget != undefined && this.targetLock)
+                  {
+                     this.initiatePickup();
+                  }
+                  if(this.intendedY != undefined)
+                  {
+                     this.intendedY = this._y;
+                  }
+               }
             }
-            if(this.intendedX != undefined)
+
+            edgeDx = this.myRoom.myDR._x - this.myRoom.myDL._x;
+            if(edgeDx != 0)
             {
-               this.intendedX = this._x;
+               bottomBoundY = this.myRoom.myDL._y + (this._x - this.myRoom.myDL._x) * (this.myRoom.myDR._y - this.myRoom.myDL._y) / edgeDx;
+               if(this._y > bottomBoundY)
+               {
+                  this._y = bottomBoundY;
+                  this.mySpeedDown = 0;
+                  if(this.intendedTarget == this.targetPickup && this.intendedTarget != undefined && this.targetLock)
+                  {
+                     this.initiatePickup();
+                  }
+                  if(this.intendedY != undefined)
+                  {
+                     this.intendedY = this._y;
+                  }
+               }
             }
-         }
-         while(this.myRoom.roomNumber == this._parent.myRooms.length - 1 && SwainMath.calculate_rotation(this.myRoom.myDR._x,this.myRoom.myDR._y,this._x,this._y) >= this.myRoom.rightAngle)
-         {
-            this._x -= this.myAccel;
-            this.mySpeedRight = 0;
-            if(this.intendedTarget == this.targetPickup && this.intendedTarget != undefined && this.targetLock)
+
+            if(this.myRoom.roomNumber == 0)
             {
-               this.initiatePickup();
+               edgeDy = this.myRoom.myUL._y - this.myRoom.myDL._y;
+               if(edgeDy != 0)
+               {
+                  leftBoundX = this.myRoom.myDL._x + (this._y - this.myRoom.myDL._y) * (this.myRoom.myUL._x - this.myRoom.myDL._x) / edgeDy;
+                  if(this._x < leftBoundX)
+                  {
+                     this._x = leftBoundX;
+                     this.mySpeedRight = 0;
+                     if(this.intendedTarget == this.targetPickup && this.intendedTarget != undefined && this.targetLock)
+                     {
+                        this.initiatePickup();
+                     }
+                     if(this.intendedX != undefined)
+                     {
+                        this.intendedX = this._x;
+                     }
+                  }
+               }
             }
-            if(this.intendedX != undefined)
+            else if(this.myRoom.roomNumber == this._parent.myRooms.length - 1)
             {
-               this.intendedX = this._x;
-            }
-         }
-         while(SwainMath.calculate_rotation(this.myRoom.myUL._x,this.myRoom.myUL._y,this._x,this._y) < this.myRoom.upAngle && SwainMath.calculate_rotation(this.myRoom.myUL._x,this.myRoom.myUL._y,this._x,this._y) > 0)
-         {
-            this._y += this.myAccel;
-            this.mySpeedDown = 0;
-            if(this.intendedTarget == this.targetPickup && this.intendedTarget != undefined && this.targetLock)
-            {
-               this.initiatePickup();
-            }
-            if(this.intendedY != undefined)
-            {
-               this.intendedY = this._y;
-            }
-         }
-         while(SwainMath.calculate_rotation(this.myRoom.myDL._x,this.myRoom.myDL._y,this._x,this._y) > this.myRoom.downAngle)
-         {
-            this._y -= this.myAccel;
-            this.mySpeedDown = 0;
-            if(this.intendedTarget == this.targetPickup && this.intendedTarget != undefined && this.targetLock)
-            {
-               this.initiatePickup();
-            }
-            if(this.intendedY != undefined)
-            {
-               this.intendedY = this._y;
+               edgeDy = this.myRoom.myUR._y - this.myRoom.myDR._y;
+               if(edgeDy != 0)
+               {
+                  rightBoundX = this.myRoom.myDR._x + (this._y - this.myRoom.myDR._y) * (this.myRoom.myUR._x - this.myRoom.myDR._x) / edgeDy;
+                  if(this._x > rightBoundX)
+                  {
+                     this._x = rightBoundX;
+                     this.mySpeedRight = 0;
+                     if(this.intendedTarget == this.targetPickup && this.intendedTarget != undefined && this.targetLock)
+                     {
+                        this.initiatePickup();
+                     }
+                     if(this.intendedX != undefined)
+                     {
+                        this.intendedX = this._x;
+                     }
+                  }
+               }
             }
          }
          if(this.mySpeedDown == 0 && this.mySpeedRight == 0 && !this.doorLock)
@@ -5652,42 +5691,8 @@ class MadnessCharacter extends MovieClip
          bodyCache._xscale = 100;
       }
 
-      var bodyExtraFrame:Boolean = !inChar.isFacingRight || inChar.isFacingRight && _loc2_.twoHand && (inChar.myAimX <= inChar._x && inChar.isFacingRight || inChar.myAimX >= inChar._x && !inChar.isFacingRight) && inChar.reloadTimer == -1;
-      if(bodyCache != undefined && inChar.bodyBaseFrame != undefined)
-      {
-         var targetBody:Number = inChar.bodyBaseFrame + (bodyExtraFrame ? 1 : 0);
-         if(bodyCache._currentframe != targetBody)
-         {
-            bodyCache.gotoAndStop(targetBody);
-         }
-
-         // 07/12/2026 dyzqy: Gotta change the damage and shirt after changing the body frame!
-         var targetFrame:Number = 1 + inChar.bodyDamage * 5 + inChar.bodySpray;
-         if(bodyCache.bodySprite._currentframe != targetFrame)
-         {
-            bodyCache.bodySprite.gotoAndStop(targetFrame);
-         }
-
-         if(bodyCache.myShirt._visible)
-         {
-            var shirtObj = inChar.myDataRef.myShirt[inChar.myShirt];
-            if(inChar.lastShirtType != shirtObj.myType || inChar.shirtTypeFrame == undefined)
-            {
-               bodyCache.myShirt.gotoAndStop(shirtObj.myType);
-               inChar.shirtTypeFrame = bodyCache.myShirt._currentframe;
-               inChar.lastShirtType = shirtObj.myType;
-            }
-            else if(bodyCache.myShirt._currentframe != inChar.shirtTypeFrame)
-            {
-               bodyCache.myShirt.gotoAndStop(inChar.shirtTypeFrame);
-            }
-            var shirtIntegrity:Number = Math.ceil(shirtObj.myIntegrity);
-            if(bodyCache.myShirt.inShirt._currentframe != shirtIntegrity)
-            {
-               bodyCache.myShirt.inShirt.gotoAndStop(shirtIntegrity);
-            }
-         }
-      }
+      bodyGotoAndStop(inChar, bodyCache);
+      
       if(inChar.myAimX != undefined && inChar.myStatus != "recover" && inChar.myStatus != "stun" && inChar.myStatus != "startup" && inChar.myStatus != "magic" && inChar.myHealth > 0)
       {
          var _loc5_ = undefined;
